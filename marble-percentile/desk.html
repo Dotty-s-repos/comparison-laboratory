@@ -1,0 +1,108 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Two Cabinets, One Score</title>
+<style>
+:root{color-scheme:light;--paper:#fffdf6;--ink:#233335;--teal:#0b695f;--amber:#9b4b0b;--line:#b7c6bc}*{box-sizing:border-box}body{margin:0;background:#e5ece5;color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:920px;margin:auto;padding:clamp(12px,3vw,30px)}header,section{border:1px solid var(--line);background:var(--paper);border-radius:20px;padding:clamp(14px,3vw,24px);margin-bottom:14px}h1,h2{font-family:Georgia,serif;line-height:1.15;margin:.25em 0 .5em}h1{font-size:clamp(2rem,6vw,3.2rem)}h2{font-size:1.5rem}p{margin:8px 0}.eyebrow{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#42665c}button,select,input{font:inherit;color:inherit}button,select{background:white;border:1px solid #527063;border-radius:10px;padding:8px 12px;min-height:44px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #925017;outline-offset:3px}button:disabled{opacity:.6}.row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.cabinet{border:2px solid var(--teal);border-radius:14px;padding:12px;min-width:0}.cabinet.b{border-color:var(--amber)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:12px 0}.slot{background:#e2eee6;border:1px solid #8ba595;border-radius:8px;min-height:52px;text-align:center;padding:5px 1px;font-weight:800;line-height:1.2}.slot small{display:block;font-weight:400;font-size:.72rem}.slot.hit{outline:3px solid #8c4600;outline-offset:1px}.score{font-size:2rem;font-weight:800}.subtle{color:#49625c;font-size:.85rem}.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stats div{padding:10px;background:#f2eddf;border-radius:9px}.stats strong{display:block;font-size:1.1rem}.hist{height:110px;display:grid;grid-template-columns:repeat(46,1fr);align-items:end;border-bottom:1px solid #567064;margin-top:12px;gap:1px}.bin{background:var(--teal);min-width:0}.b .bin{background:var(--amber)}.bin.mark{background:#32243d;outline:1px solid #32243d}.axis{display:flex;justify-content:space-between;font-size:.8rem}.custom{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.custom label{display:grid;justify-items:center;gap:3px}.custom input{width:100%;min-width:0;padding:7px 2px;text-align:center;border:1px solid #768c80;border-radius:5px;background:white}.slider{width:100%;accent-color:var(--teal)}.callout{border-left:4px solid #735a23;padding:10px 12px;background:#f5ead3}.marbles{display:flex;gap:5px;flex-wrap:wrap}.marble{border-radius:30px;background:#e3ece2;border:1px solid #789386;padding:6px 10px}.marble.empty{border-style:dashed;color:#4d5f56}.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@media(max-width:640px){.pair{grid-template-columns:1fr}.custom{grid-template-columns:repeat(3,1fr)}}
+</style>
+<main><header><div class="eyebrow">Marble arcade / an exact score experiment</div><h1>Two Cabinets, One Score</h1><p>Five marbles, six equally likely slots, two different scoring layouts. Twenty points can be a fantastic run in one cabinet and a poor one in another.</p></header>
+<section><h2>1. Play a paired run</h2><p>Both cabinets receive the same reproducible pseudo-random slot sequence. The drop is chance, not a skill measurement. Every layout keeps its own best for this session.</p><div class="row"><button id="drop">Drop one marble</button><button id="all">Drop remaining</button><button id="restart">Fresh run</button></div><p id="status" role="status"></p><div class="marbles" id="rolls"></div><div class="pair" id="play"></div></section>
+<section><h2>2. Examine the same raw score</h2><div class="row"><label for="target">Raw score</label><output id="target-value" for="target">20</output><button id="example">Compare 20</button></div><input class="slider" id="target" type="range" min="0" max="45" value="20" step="1"><p class="subtle">In the ideal independent uniform-slot baseline, each of the 7,776 ordered five-drop paths has equal weight. The chart shows each score probability. The dark bar marks the selected score.</p><div class="pair" id="distributions"></div><p class="callout" id="finding"></p></section>
+<section><h2>3. Alter the second cabinet</h2><p>Edit all six slot values (0–9), then apply. This starts a fresh run and puts its best into a distinct layout record. Identical arrays restore the same best. No existing run is silently rescored.</p><div class="custom" id="custom"></div><div class="row" style="margin-top:12px"><button id="apply">Apply configuration</button><button id="festival">Restore Festival values</button><button id="same">Copy Lantern values</button></div><p id="edit-status" role="status" class="subtle"></p></section>
+<section><h2>Why compare distributions?</h2><p>Chance of reaching or beating a score includes ties. The midpoint percentile instead counts every lower result and half the tied results. Neither result proves skill, especially if rules, equipment, strategies, or opponents change. Preserve the configuration and rules with a score before ranking runs.</p><details><summary>Exact count method</summary><p>Start at score zero with count one. For every marble, copy every previous count to each of the six new sums. Repeat five times; all counts total 6⁵ = 7,776. Pooled raw bests from different configurations lack a common baseline.</p></details></section></main>
+<script>const Marble=(()=>{
+ const BASE=[0,0,1,2,3,6],FEST=[1,3,4,6,8,9],N=5,D=6**N;
+ function histogram(slots,n=N){
+  let h=[1];
+  for(let i=0;i<n;i++){
+   const next=Array(h.length+Math.max(...slots)).fill(0);
+   for(let j=0;j<h.length;j++)for(const v of slots)next[j+v]+=h[j];
+   h=next;
+  }
+  return [...h,...Array(Math.max(0,46-h.length)).fill(0)];
+ }
+ function compare(h,score){
+  const lower=h.slice(0,score).reduce((a,b)=>a+b,0),equal=h[score]||0,above=D-lower-equal;
+  return {lower,equal,above,mid:(lower+equal/2)/D,tail:(equal+above)/D};
+ }
+ function score(slots,rolls){return rolls.reduce((a,i)=>a+slots[i],0)}
+ function layoutKey(slots){return slots.join(',')}
+ function nextSeed(s){return ((s>>>0)+0x6D2B79F5)>>>0}
+ function mix(s){let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return (t^(t>>>14))>>>0}
+ // Deterministic illustrative pseudo-random samples; exact distribution assumes independent uniform slots.
+ function roll(s){
+  let x;do{s=nextSeed(s);x=mix(s)}while(x>=4294967292);
+  return {seed:s,index:x%6}
+ }
+ return {BASE,FEST,N,D,histogram,compare,score,layoutKey,nextSeed,roll}
+})();
+if(typeof module!=='undefined')module.exports=Marble;
+</script><script>(()=>{
+const M=Marble,el=x=>document.getElementById(x);
+let seed=20261225,rolls=[],layouts=[M.BASE.slice(),M.FEST.slice()],bests=new Map(),target=20;
+const fmt=x=>String(x.toLocaleString('en-US')),pct=x=>(100*x).toFixed(2)+'%';
+const make=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+const name=(i)=>i===0?'Lantern':M.layoutKey(layouts[1])===M.layoutKey(M.FEST)?'Festival':'Custom';
+const inputs=[];
+for(let i=0;i<6;i++){
+ const l=make('label','','Slot '+(i+1)),inp=make('input');inp.type='number';inp.min='0';inp.max='9';inp.step='1';inp.value=String(layouts[1][i]);inp.setAttribute('aria-label','Cabinet B slot '+(i+1)+' points');l.append(inp);el('custom').append(l);inputs.push(inp)
+}
+function card(i){
+ const a=make('article','cabinet'+(i?' b':'')),h=make('h3','',name(i));a.append(h);return a
+}
+function renderPlay(){
+ const finished=rolls.length===M.N;el('drop').disabled=finished;el('all').disabled=finished;
+ el('status').textContent=finished?'All five drops completed. Fresh run keeps layout-specific bests.':rolls.length+' of 5 drops completed.';
+ el('rolls').textContent='';
+ for(let i=0;i<5;i++)el('rolls').append(make('span','marble'+(i>=rolls.length?' empty':''),i>=rolls.length?'—':'Slot '+(rolls[i]+1)));
+ el('play').textContent='';
+ for(let i=0;i<2;i++){
+  const a=card(i),s=layouts[i],key=M.layoutKey(s),score=M.score(s,rolls),best=bests.get(key);
+  const slots=make('div','slots');
+  s.forEach((v,j)=>{const d=make('div','slot'+(rolls.at(-1)===j?' hit':''));d.append(make('small','','Slot '+(j+1)));d.append(make('span','',v+'pt'));slots.append(d)});
+  a.append(slots,make('div','score',score+' points'),make('p','subtle','Layout best: '+(best===undefined?'—':best+' points')));
+  if(finished){let t=M.compare(M.histogram(s),score);a.append(make('p','','Chance to match or beat: '+pct(t.tail)))}
+  el('play').append(a)
+ }
+}
+function renderComparison(){
+ el('target-value').textContent=String(target);el('distributions').textContent='';
+ const tails=[],hists=layouts.map(s=>M.histogram(s)),max=Math.max(...hists.flat());
+ for(let i=0;i<2;i++){
+  const a=card(i),h=hists[i],t=M.compare(h,target);
+  tails.push(t.tail);
+  const stats=make('div','stats');
+  for(const [label,value]of [['Match or beat',pct(t.tail)],['Midpoint percentile',pct(t.mid)]]){
+   const box=make('div');box.append(make('small','',label),make('strong','',value));stats.append(box)
+  }
+  a.append(stats,make('p','subtle',fmt(t.lower)+' lower · '+fmt(t.equal)+' tied · '+fmt(t.above)+' higher'));
+  const chart=make('div','hist');chart.setAttribute('aria-hidden','true');
+
+  for(let j=0;j<46;j++){
+   const d=make('div','bin'+(j===target?' mark':''));d.style.height=(100*(h[j]||0)/max)+'%';if(j===target)d.style.minHeight='2px';d.title=j+' points: '+fmt(h[j]||0)+' paths';chart.append(d);
+  }
+  const axis=make('div','axis');axis.append(make('span','','0'),make('span','','15'),make('span','','30'),make('span','','45'));
+  a.append(chart,axis,make('p','subtle','Shared chart height: '+pct(max/M.D)+' probability.'));el('distributions').append(a)
+ }
+ const [a,b]=tails,harder=a<b?'Lantern':name(1);
+ el('finding').textContent=a===b?'At '+target+' points, both have the same chance to match or beat.':target+' points is rarer in '+harder+' (chance to match or beat '+pct(Math.min(a,b))+' vs '+pct(Math.max(a,b))+').';
+}
+function drop(){
+ if(rolls.length>=5)return;
+ const r=M.roll(seed);seed=r.seed;rolls.push(r.index);
+ if(rolls.length===5)layouts.forEach(s=>{const k=M.layoutKey(s);bests.set(k,Math.max(bests.get(k)??-Infinity,M.score(s,rolls)))});
+ renderPlay()
+}
+function fresh(){rolls=[];renderPlay()}
+function apply(list){
+ if(!list.every(x=>Number.isInteger(x)&&x>=0&&x<=9)){el('edit-status').textContent='Use whole numbers from 0 to 9. Nothing changed.';return}
+ if(M.layoutKey(layouts[1])===M.layoutKey(list)){el('edit-status').textContent='The layout is unchanged. Current run preserved.';return}
+ layouts[1]=list.slice();inputs.forEach((x,i)=>x.value=String(list[i]));
+ fresh();renderComparison();el('edit-status').textContent='Configuration applied. A fresh run has begun.'
+}
+el('drop').addEventListener('click',drop);el('all').addEventListener('click',()=>{while(rolls.length<5)drop()});el('restart').addEventListener('click',fresh);
+el('target').addEventListener('input',()=>{target=Number(el('target').value);renderComparison()});
+el('example').addEventListener('click',()=>{target=20;el('target').value='20';renderComparison()});
+el('apply').addEventListener('click',()=>apply(inputs.map(x=>x.value.trim()===''?NaN:Number(x.value))));
+el('festival').addEventListener('click',()=>{inputs.forEach((x,i)=>x.value=String(M.FEST[i]));apply(M.FEST)});
+el('same').addEventListener('click',()=>{inputs.forEach((x,i)=>x.value=String(M.BASE[i]));apply(M.BASE)});
+renderPlay();renderComparison()
+})();
+</script>

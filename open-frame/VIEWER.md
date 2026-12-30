@@ -1,0 +1,7 @@
+# Offline scoring explorer
+
+Open `inspect.html` in a browser. Move a single open frame from first to last, pick the total pins and first ball, and see its exact ceiling, loss from a perfect game and best split with the same total. The chart of all ten frame positions and the witness scorecard are both textual as well as visual. The second section plots exact legal pinfall-sequence counts for all 301 scores on a logarithmic scale. Drag or arrow through the score slider to see the exact decimal count. Use the current ceiling button to link the comparison to its count. Counts are combinatorial, not estimates of real bowling probabilities.
+
+No dependencies, audio, external requests, storage or accounts. The original report is embedded with BigInt formatting (no loss of precision); only plotting uses floating-point logarithms. The scorecard is independently rescored from the witness rolls. Rebuild using `python build_viewer.py`, regenerate independent formula/plot fixtures with `python make_fixtures.py`, and run `node viewer-check.cjs`. Tests execute exact embedded page script with mock DOM elements: 9,516 assertions, all 550 fixed open-frame splits, 301 precise score-count lookups, marker coordinates, and reset after zero pins. An independent parser checked all 301 static plot coordinates, unique IDs, and no remote resource attributes. Two builds byte-identical. Original three math files are unchanged.
+
+Desktop Chrome, actual phone, and screen-reader checks remain pending on supported preview or publication; mock DOM checks are not live UI evidence.

@@ -1,0 +1,9 @@
+{
+  "fixtures": 1370,
+  "trees": 16388,
+  "schedules": 32172,
+  "modelChecks": 6851,
+  "uiChecks": 501,
+  "goal": "Uniform merge order favors this invoice. Tree 4/132 (3.03%); order 45/720 (6.25%).",
+  "mode": "Most likely pile: tree → Gold 2; order → Blank 0."
+}

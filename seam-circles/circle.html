@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Seam Circle</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1eee2;color:#203b36;font:17px/1.5 system-ui,sans-serif}main{max-width:1020px;margin:auto;padding:clamp(14px,4vw,40px)}h1{font-family:Georgia,serif;font-size:clamp(2rem,6vw,3.5rem);line-height:1.08;margin:.25em 0}.eyebrow{font-weight:800;letter-spacing:.14em;color:#80521f;font-size:.77rem;text-transform:uppercase}.lede{max-width:65ch}button,select{font:inherit;color:inherit;border:1px solid #8a9e8e;background:#fffdf7;padding:.65rem .8rem;min-height:44px;border-radius:8px}button:hover:not(:disabled){background:#f4deaa}button:disabled{opacity:.55}button:focus-visible,select:focus-visible{outline:3px solid #bd6424;outline-offset:3px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:1.2rem 0}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,1fr);gap:16px}.panel{background:#fffdf6;border:1px solid #c6c7b6;padding:18px;border-radius:16px;box-shadow:0 5px 16px #203b3610}.panel h2{font-size:1.3rem;margin:.2em 0}.result{background:#e1ebe0;padding:14px;border-radius:9px;margin:12px 0}.result.bad{background:#f7ded0}.count{font-size:2rem;font-weight:850;display:block;line-height:1.2}.small{font-size:.94rem;color:#465e55}.key{display:flex;gap:14px;flex-wrap:wrap}.key b{display:inline-block;border-bottom:3px solid #a1422f}.key .valley{border-bottom:3px dashed #276c74}.row{display:grid;grid-template-columns:2.3em minmax(0,1fr) minmax(0,1fr);gap:7px;align-items:center;padding:6px 0;border-bottom:1px solid #e3e2d7}.row button{text-align:left;padding:.5em;line-height:1.3}.row button small{display:block;font-size:.76rem;color:#506359}.row .num{font-weight:800}.legend{font-size:.85rem}.local{color:#9a3425;font-weight:700}svg{display:block;width:100%;height:auto;max-height:390px}details{margin-top:1rem}summary{cursor:pointer;font-weight:700}code{font-size:.9em}@media(max-width:690px){.layout{grid-template-columns:1fr}.panel{padding:14px}}
+</style>
+<main><div class="eyebrow">Paper workshop / 01</div><h1>The Seam Circle</h1><p class="lede">A loop of paper junctions, each with a perfectly reasonable local rule. Can one wrong turn make the whole loop impossible? Switch junctions and pin seams to find out.</p>
+<div class="toolbar"><label for="size">Junctions</label><select id="size"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option></select><button id="odd">Odd trap</button><button id="even">Even loop</button><button id="clear">Clear pins</button><button id="reset">Reset</button></div>
+<div class="layout"><section class="panel"><h2>Paper ring</h2><div id="picture"></div><div class="key small"><span><b>M</b> Mountain</span><span><b class="valley">V</b> Valley</span><span>? Unpinned</span></div><div class="result" id="result" role="status" aria-live="polite"><strong class="count" id="count"></strong><span id="reason"></span></div><div class="toolbar"><button id="reveal">Show a completion</button><button id="next">Other completion</button></div><p id="shown" class="small"></p></section>
+<section class="panel"><h2>Junction and outgoing seam</h2><p class="small">At junction Jk, the two ring seams are S(k−1) and Sk (wrapping at the end). Click a rule to change its fixed pair. Cycle a seam through ? → M → V → ?.</p><div id="rows"></div><p id="local" class="small"></p></section></div>
+<details open><summary>Why it works</summary><p>Each junction has four abstract crease ends. Two are fixed: M/V requires the remaining two to match (3M/1V or 1M/3V); M/M requires them to differ (3M/1V). Every individual junction allows two assignments. Going once around the ring, an odd number of “different” rules flips the starting seam. No label can equal its own opposite. With even parity, both complementary assignments work until a pin chooses one. Conflicting pins can eliminate both.</p><p>This is a discrete model of local mountain/valley counting, not a geometrically specified crease pattern. It does not test sector angles, collisions, rigid motion, layer ordering, or actual flat-foldability.</p></details>
+</main><script>(function(root){
+"use strict";
+function solve(rules,pins){
+ const n=rules.length;
+ if(n<3||n>8||pins.length!==n||rules.some(x=>x!==0&&x!==1)||pins.some(x=>x!==-1&&x!==0&&x!==1))throw Error("Invalid ring");
+ let solutions=[];
+ for(let first=0;first<2;first++){
+  const s=[first];
+  for(let i=1;i<n;i++)s.push(s[i-1]^rules[i]);
+  if((s[n-1]^s[0])!==rules[0])continue;
+  if(pins.every((p,i)=>p===-1||p===s[i]))solutions.push(s);
+ }
+ return solutions;
+}
+function local(rules,pins){return rules.map((r,i)=>{const a=pins[(i+pins.length-1)%pins.length],b=pins[i];return a<0||b<0?"open":(a^b)===r?"valid":"conflict";});}
+function explain(rules,pins){
+ const s=solve(rules,pins),odd=rules.reduce((a,b)=>a^b,0),fixed=pins.filter(x=>x>=0).length;
+ return {solutions:s,odd,fixed,local:local(rules,pins),reason:odd?"Odd number of opposite rules: walking around the loop reverses its starting seam.":s.length===0?"The loop is consistent, but the pinned seams disagree after propagation.":fixed?"The pins agree with the propagated loop. One completion remains.":"An even number of opposite rules leaves two complementary completions."};
+}
+const api={solve,local,explain};if(typeof module!=="undefined")module.exports=api;else root.Seam=api;
+})(globalThis);
+</script><script>"use strict";
+const $=id=>document.getElementById(id),labels=["M","V"],color=["#a1422f","#276c74"];
+let n=5,rules=[],pins=[],revealed=false,choice=0;
+const initial=()=>{rules=Array(n).fill(1);pins=Array(n).fill(-1);revealed=false;choice=0;};
+function prepare(){const rows=$("rows");rows.innerHTML="";for(let i=0;i<n;i++){
+ const row=document.createElement("div");row.className="row";
+ const num=document.createElement("span");num.className="num";num.textContent="J"+(i+1);row.append(num);
+ const rule=document.createElement("button");rule.id="rule"+i;rule.onclick=()=>{rules[i]^=1;hide();render()};row.append(rule);
+ const pin=document.createElement("button");pin.id="pin"+i;pin.onclick=()=>{pins[i]=(pins[i]+2)%3-1;hide();render()};row.append(pin);rows.append(row);
+}}
+function hide(){revealed=false;choice=0;}
+function changeSize(v){n=v;$("size").value=String(n);initial();prepare();render();}
+function diagram(s){
+ const points=Array.from({length:n},(_,i)=>{const t=-Math.PI/2+2*Math.PI*i/n;return [180+112*Math.cos(t),180+112*Math.sin(t)]});
+ let out='<svg viewBox="0 0 360 360" role="img" aria-label="Ring diagram; all junction and seam values are listed beside it"><circle cx="180" cy="180" r="132" fill="#dbe6d3" stroke="#8a9e8e" stroke-dasharray="3 6"/><circle cx="180" cy="180" r="82" fill="#fffdf6"/>';
+ for(let i=0;i<n;i++){const [x,y]=points[i],[u,v]=points[(i+1)%n],p=pins[i]<0&&s?s[i]:pins[i],mx=(x+u)/2,my=(y+v)/2;
+ out+=`<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${p<0?"#768577":color[p]}" stroke-width="5" ${p===1?'stroke-dasharray="8 5"':p<0?'stroke-dasharray="2 6"':""}/><rect x="${mx-24}" y="${my-13}" width="48" height="26" rx="7" fill="#fffdf6" stroke="#b4c0b2"/><text x="${mx}" y="${my+4}" text-anchor="middle" font-size="12" font-weight="bold" fill="#203b36">S${i+1} ${p<0?"?":labels[p]}${pins[i]>=0?"*":""}</text>`;
+ }
+ for(let i=0;i<n;i++){const [x,y]=points[i];out+=`<circle cx="${x}" cy="${y}" r="21" fill="${rules[i]?"#ffe1a3":"#cbe6dc"}" stroke="#203b36" stroke-width="1.5"/><text x="${x}" y="${y-2}" font-size="11" font-weight="bold" text-anchor="middle">J${i+1}</text><text x="${x}" y="${y+10}" font-size="11" text-anchor="middle">${rules[i]?"≠":"="}</text>`;}
+ return out+'</svg>';
+}
+function render(){
+ const d=Seam.explain(rules,pins),s=revealed?d.solutions[choice]:null;
+ $("picture").innerHTML=diagram(s);
+ $("count").textContent=d.solutions.length+" completion"+(d.solutions.length===1?"":"s");
+ $("reason").textContent=d.reason;
+ $("result").className="result"+(d.solutions.length?"":" bad");
+ $("reveal").disabled=!d.solutions.length;$("reveal").textContent=revealed?"Hide completion":"Show a completion";
+ $("next").disabled=!revealed||d.solutions.length<2;
+ $("shown").textContent=s?s.map((x,i)=>"S"+(i+1)+"="+labels[x]).join(" · ")+" (* = pinned)":"Asterisks mark pinned seams. Reveal only if you want the answer.";
+ for(let i=0;i<n;i++){
+  $("rule"+i).innerHTML=(rules[i]?"Different ≠":"Same =")+"<small>fixed "+(rules[i]?"M/M":"M/V")+"</small>";
+  $("rule"+i).setAttribute("aria-label","Junction "+(i+1)+": "+(rules[i]?"different":"same")+"; toggle rule");
+  const p=pins[i],status=d.local[i];
+  $("pin"+i).innerHTML="S"+(i+1)+" · "+(p<0?"? unpinned":labels[p]+" pinned")+"<small>"+(status==="conflict"?"✕ junction conflict":status==="valid"?"✓ junction valid":"junction incomplete")+"</small>";
+  $("pin"+i).setAttribute("aria-label","Seam "+(i+1)+": "+(p<0?"unpinned":labels[p]+" pinned")+"; cycle pin");
+ }
+ $("local").textContent=d.local.filter(x=>x==="conflict").length+" local conflicts · "+rules.filter(x=>x===1).length+" different rules · "+d.fixed+" pinned seams";
+}
+$("size").onchange=()=>changeSize(Number($("size").value));
+$("odd").onclick=()=>{rules=Array(n).fill(1);if(n%2===0)rules[0]=0;pins.fill(-1);hide();render()};
+$("even").onclick=()=>{rules=Array(n).fill(1);if(n%2===1)rules[0]=0;pins.fill(-1);hide();render()};
+$("clear").onclick=()=>{pins.fill(-1);hide();render()};
+$("reset").onclick=()=>changeSize(5);
+$("reveal").onclick=()=>{if(Seam.solve(rules,pins).length){revealed=!revealed;choice=0;render()}};
+$("next").onclick=()=>{if(revealed&&Seam.solve(rules,pins).length===2){choice^=1;render()}};
+changeSize(5);
+</script></html>

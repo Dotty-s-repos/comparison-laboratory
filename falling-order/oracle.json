@@ -1,0 +1,19 @@
+{
+  "sha256": "a980b4d9426600cb19369c35c6a1676ff43addabbf910ac57eb38a6e86610a23",
+  "counts": {
+    "3x3": {
+      "boards": 19683,
+      "all_same": 11449,
+      "top_bottom_differ": 7754,
+      "bottom_snapshot_differ": 4969,
+      "top_snapshot_differ": 5107
+    },
+    "4x4": {
+      "boards": 65536,
+      "all_same": 1625,
+      "top_bottom_differ": 62818,
+      "bottom_snapshot_differ": 54390,
+      "top_snapshot_differ": 59157
+    }
+  }
+}

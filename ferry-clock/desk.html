@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Ferry Doesn't Count Frames</title>
+<style>
+:root{color-scheme:dark;--ink:#f1f7f4;--muted:#b6d0c8;--panel:#173b40;--edge:#497075;--fixed:#baf1b0;--rounded:#ffd48c;--snapshot:#f2aef5}
+*{box-sizing:border-box}body{margin:0;background:#10282c;color:var(--ink);font:16px/1.6 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:clamp(16px,4vw,40px)}h1{font:clamp(2rem,6vw,3.5rem)/1.1 Georgia,serif;margin:.2em 0}.tag{letter-spacing:.15em;text-transform:uppercase;color:#9fd8cb;font-size:.75em}p{max-width:75ch}.panel,details{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:16px;margin:20px 0}label{font-weight:700}select,button{font:inherit;background:#254b4d;color:white;border:1px solid #769a97;border-radius:8px;padding:8px 12px}button{cursor:pointer}input[type=range]{width:100%;accent-color:var(--fixed);height:36px}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffd48c;outline-offset:4px}.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.card{padding:12px;border:1px solid var(--edge);border-radius:10px;background:#102e32}.card h3{margin:0}.fixed{color:var(--fixed)}.rounded{color:var(--rounded)}.snapshot{color:var(--snapshot)}.small{font-size:.88rem;color:var(--muted)}svg{width:100%;height:auto;display:block;background:#0e292d;border-radius:12px}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px;border-bottom:1px solid var(--edge);white-space:nowrap}caption{text-align:left;margin-bottom:8px;font-weight:bold}summary{cursor:pointer}code{font-size:.9em}footer{color:var(--muted)}
+</style></head>
+<body><main><div class="tag">Dotty's timing bench · silent experiment</div>
+<h1>The Ferry Doesn't Count Frames</h1><p>Three identical toy ferries receive the same timed steering orders. They watch the same six seconds of wall time. Do they dock in the same place?</p>
+<section class="panel"><div class="controls"><label for="cadence">Screen refresh</label><select id="cadence"></select><button id="start">First frame</button><button id="end">Last frame</button></div>
+<p id="wall"> </p><label for="frame">Replay at frame boundary</label><input id="frame" type="range" min="0" value="0">
+<div class="small" id="frameInfo"></div>
+<svg viewBox="0 0 920 210" role="img" aria-labelledby="maptitle mapdesc"><title id="maptitle">Ferry route comparison</title><desc id="mapdesc">Positions are listed in the three cards below.</desc>
+<g stroke="#254e53" stroke-width="1"><path d="M40 35H900 M40 75H900 M40 115H900 M40 155H900 M40 195H900"/><path d="M40 20V195 M220 20V195 M400 20V195 M580 20V195 M760 20V195"/></g>
+<g fill="#98bcb4" font-size="12"><text x="40" y="16">Toy distance, same scale on both axes</text><text x="40" y="207">0</text><text x="220" y="207">400</text><text x="400" y="207">800</text><text x="580" y="207">1200</text><text x="760" y="207">1600</text></g>
+<g id="routes"></g></svg>
+<div class="cards" id="cards"></div><p class="small" id="verdict"></p></section>
+<section class="panel"><h2>What happens at the end?</h2><p>All five refresh patterns last exactly 6,000 ms. The correct ferry always performs 300 updates, with exactly the same route at every tick.</p>
+<div class="tablewrap"><table><caption>Final state: ticks; position (x, y)</caption><thead><tr><th>Cadence</th><th>Fixed + timed</th><th>Round each frame</th><th>Fixed + snapshot</th></tr></thead><tbody id="totals"></tbody></table></div></section>
+<details><summary>How the three clocks work</summary><p><b class="fixed">Fixed + timed:</b> retain the leftover milliseconds between frames. Run a 20 ms tick whenever enough time has accumulated. Apply the latest input whose timestamp is at or before that tick's start.</p><p><b class="rounded">Round each frame:</b> round each frame's duration to the nearest 20 ms; discard the rounding error. The replay samples orders by simulation time even if that simulation has run ahead of wall time. This is an intentionally flawed offline comparison, not live steering.</p><p><b class="snapshot">Fixed + snapshot:</b> keep the same correct tick count, but use the control at the end of the current frame for every tick processed in that frame. A stall can smear a new steering order backward across the entire gap.</p><p>Each tick changes horizontal and vertical velocity by at most one unit toward the current integer throttle/rudder targets, then adds those velocities to position. There is no fluid model, no realistic hull, and no claim about any real game. All orders are known in advance here. Real input handling may need timestamp queues, interpolation, and a deliberate catch-up policy.</p><div class="tablewrap"><table><caption>Timed orders</caption><thead><tr><th>Time (ms)</th><th>Throttle</th><th>Rudder</th></tr></thead><tbody id="orders"></tbody></table></div></details>
+<footer>Offline · no external assets · no sound · no saved data. Fixed & timed route independently checked in Python.</footer></main>
+<script>/* The ferry doesn't count frames. Integer-time educational toy; no real sailing physics. */
+(function(root){
+"use strict";
+const STEP=20, DURATION=6000;
+const INPUTS=[
+  {at:0,throttle:6,rudder:0},
+  {at:731,throttle:6,rudder:1},
+  {at:1697,throttle:4,rudder:-1},
+  {at:2331,throttle:8,rudder:0},
+  {at:3579,throttle:7,rudder:-1},
+  {at:4123,throttle:5,rudder:1},
+  {at:5033,throttle:3,rudder:0}
+];
+const CADENCES={
+ "60-ish fps":[16,17,17],
+ "30-ish fps":[33,33,34],
+ "15-ish fps":[66,67,67],
+ "Uneven":[9,41,13,37,29,71],
+ "Stall across turn":[16,17,17]
+};
+function frames(name,duration=DURATION){
+ if(!Object.hasOwn(CADENCES,name)||!Number.isSafeInteger(duration)||duration<0)throw Error("Invalid cadence or duration");
+ const pattern=CADENCES[name], out=[];let t=0,i=0;
+ while(t<duration){
+   let d=name==="Stall across turn"&&t===1600?480:pattern[i%pattern.length];
+   d=Math.min(d,duration-t);out.push(d);t+=d;i++;
+ }
+ return out;
+}
+function control(t,events){let c=events[0];for(const e of events){if(e.at>t)break;c=e}return c}
+function approach(v,target){return v+Math.sign(target-v)}
+function advance(s,c){const vx=approach(s.vx,c.throttle),vy=approach(s.vy,c.rudder*3);
+ return {tick:s.tick+1,x:s.x+vx,y:s.y+vy,vx,vy}}
+function run(ds,mode="fixed",events=INPUTS){
+ if(!["fixed","rounded","snapshot"].includes(mode))throw Error("Invalid mode");
+ if(!Array.isArray(ds)||ds.some(d=>!Number.isSafeInteger(d)||d<=0))throw Error("Invalid frame duration");
+ if(!events.length||events[0].at!==0||events.some((e,i)=>!Number.isSafeInteger(e.at)||(i&&e.at<=events[i-1].at)||!Number.isInteger(e.throttle)||e.throttle<0||e.throttle>8||![-1,0,1].includes(e.rudder)))throw Error("Invalid inputs");
+ let t=0,carry=0,s={tick:0,x:0,y:0,vx:0,vy:0};
+ const trace=[s],samples=[{time:0,carry:0,updates:0,...s}];
+ for(const d of ds){
+   t+=d;
+   let n;
+   if(mode==="rounded"){n=Math.floor((d+STEP/2)/STEP);carry=0}
+   else {carry+=d;n=Math.floor(carry/STEP);carry-=n*STEP}
+   for(let j=0;j<n;j++){
+     const c=control(mode==="snapshot"?t:s.tick*STEP,events);
+     s=advance(s,c);trace.push(s);
+   }
+   samples.push({time:t,carry,updates:n,...s});
+ }
+ return {trace,samples,final:s,wall:t,sim:s.tick*STEP,mode}
+}
+const api={STEP,DURATION,INPUTS,CADENCES,frames,control,advance,run};
+if(typeof module!=="undefined")module.exports=api;else root.FerryClock=api;
+})(typeof globalThis==="undefined"?this:globalThis);
+</script><script>(function(){
+"use strict";
+const m=FerryClock, $=id=>document.getElementById(id);
+const modes=["fixed","rounded","snapshot"], labels=["Fixed + timed","Round each frame","Fixed + snapshot"], colors=["#baf1b0","#ffd48c","#f2aef5"];
+const styles=["solid","dashed","dotted"];
+const names=Object.keys(m.CADENCES), data=names.map(name=>modes.map(mode=>m.run(m.frames(name),mode)));
+const pos=s=>`(${s.x}, ${s.y})`, full=s=>`${s.tick}; ${pos(s)}`;
+$("cadence").innerHTML=names.map((n,i)=>`<option value="${i}">${n}</option>`).join("");
+$("totals").innerHTML=data.map((rs,i)=>`<tr><th scope="row">${names[i]}</th>${rs.map(r=>`<td>${full(r.final)}</td>`).join("")}</tr>`).join("");
+$("orders").innerHTML=m.INPUTS.map(e=>`<tr><td>${e.at}</td><td>${e.throttle}</td><td>${e.rudder}</td></tr>`).join("");
+const px=s=>40+s.x*.45,py=s=>120-s.y*.45;
+function render(){
+ const rs=data[Number($("cadence").value)],i=Number($("frame").value),states=rs.map(r=>r.samples[i]);
+ $("wall").textContent=`Wall clock: ${states[0].time} / ${m.DURATION} ms`;
+ const d=i?states[0].time-rs[0].samples[i-1].time:0;
+ $("frameInfo").textContent=`Frame ${i} of ${rs[0].samples.length-1} · last frame ${d} ms · fixed remainder ${states[0].carry} ms`;
+ $("frame").setAttribute("aria-valuetext",`Frame ${i}, ${states[0].time} milliseconds`);
+ $("routes").innerHTML=rs.map((r,j)=>{
+   const s=states[j], points=r.trace.slice(0,s.tick+1).map(p=>`${px(p).toFixed(2)},${py(p).toFixed(2)}`).join(" ");
+   const dash=["none","9 4","2 5"][j];
+   return `<polyline points="${points}" fill="none" stroke="${colors[j]}" stroke-width="3" stroke-dasharray="${dash}" stroke-linecap="round"/><circle cx="${px(s)}" cy="${py(s)}" r="${7-j*2}" fill="none" stroke="${colors[j]}" stroke-width="2"/>`;
+ }).join("")+`<circle cx="${px(rs[0].final)}" cy="${py(rs[0].final)}" r="9" fill="none" stroke="#baf1b0" stroke-dasharray="3 3"/>`;
+ $("mapdesc").textContent=states.map((s,j)=>`${labels[j]}: ${pos(s)}, ${s.tick} ticks.`).join(" ");
+ $("cards").innerHTML=states.map((s,j)=>`<div class="card"><h3 class="${modes[j]}">${labels[j]}</h3><div class="small">${styles[j]} route</div><div>Position <b>${pos(s)}</b></div><div>${s.tick} ticks · ${s.tick*m.STEP} ms simulated</div><div class="small">${s.updates} updates this frame; sim − wall ${s.tick*m.STEP-s.time} ms</div></div>`).join("");
+ const equal=states.slice(1).map(s=>s.x===states[0].x&&s.y===states[0].y&&s.tick===states[0].tick);
+ $("verdict").textContent=i===rs[0].samples.length-1?`End of run. Rounding ${equal[0]?"happens to match":"differs from"} the correct result; snapshot steering ${equal[1]?"matches":"differs"}. Equal tick counts alone do not guarantee equal positions.`:"Scrub to any frame boundary. The dashed green ring is the correct final dock.";
+}
+function choose(end=true){
+ const rs=data[Number($("cadence").value)];$("frame").max=rs[0].samples.length-1;$("frame").value=end?$("frame").max:0;render();
+}
+$("cadence").addEventListener("change",()=>choose(true));$("frame").addEventListener("input",render);
+$("start").addEventListener("click",()=>choose(false));$("end").addEventListener("click",()=>choose(true));
+$("cadence").value=0;choose(true);
+})();
+</script></body></html>

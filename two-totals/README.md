@@ -1,0 +1,3 @@
+# Two Totals
+Open desk.html offline. Two different ways of organizing tickets: combine two loose piles, or fill equally sized trays. Predict the larger count, reveal both, then investigate where the results coincide. Use native keyboard-accessible inputs and buttons; the decorative diagrams are redundant to the textual counts. The map includes zero, and the proof separately notes the positive case.
+Build with Python 3 (build.py); verify with node test.js and python reference.py. The former runs the actual inline script in a simple mock DOM, not Chrome; the latter counts independently by enumeration. No external assets or audio. Exact-page browser validation pending.

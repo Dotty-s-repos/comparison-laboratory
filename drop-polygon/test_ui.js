@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs"),path=require("node:path");
+const html=fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
+const nodes={};for(const [id,value] of Object.entries({shape:"around",resolution:"1",radius:"27",res:"",rad:"",before:"",after:"",initial:"",outer:"",hole:"",material:"",error:"",explanation:""}))nodes[id]={value,textContent:"",innerHTML:"",events:{},addEventListener(k,f){this.events[k]=f;}};
+const ctx=vm.createContext({document:{getElementById:id=>nodes[id]}});
+for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))vm.runInContext(m[1],ctx);
+assert.equal(nodes.error.textContent,"+0.00956%");assert.equal(nodes.res.value,"2 (8 total)");
+assert.match(nodes.explanation.textContent,/subtract/);
+nodes.resolution.value="2";nodes.resolution.events.input();assert.equal(nodes.error.textContent,"-0.41227%");
+nodes.shape.value="side";nodes.shape.events.input();assert.equal(nodes.hole.textContent,"0.00");assert.match(nodes.explanation.textContent,/outside/);
+nodes.radius.value="0";nodes.radius.events.input();assert.equal(nodes.error.textContent,"+0.00000%");
+nodes.resolution.value="7";nodes.resolution.events.input();assert.equal(nodes.res.value,"128 (512 total)");
+assert.ok(nodes.after.innerHTML.includes("<polygon"));
+console.log("Real inline UI mock: counterexample, shape switch, zero radius, mesh endpoint passed.");

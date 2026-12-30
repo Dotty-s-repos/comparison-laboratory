@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A Quiet Plate</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#dce8df;color:#21382e;font:1rem/1.5 system-ui,sans-serif}main{max-width:1020px;margin:auto;padding:clamp(12px,3vw,30px)}header,section{background:#fbf6e7;border:1px solid #8e9d87;border-radius:17px;padding:clamp(12px,3vw,23px);margin:12px 0;box-shadow:0 4px 0 #aebea7}h1,h2{font-family:Georgia,serif;margin:.2em 0;line-height:1.15}h1{font-size:clamp(2.1rem,6vw,3.4rem)}.eyebrow{font-size:.76rem;letter-spacing:.16em;text-transform:uppercase;font-weight:bold}.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}.control{display:grid;gap:7px;margin:10px 0}label{font-weight:700}button,select{font:inherit;color:inherit;border:1px solid #64786c;background:#fffdf6;border-radius:8px;min-height:44px;padding:8px 12px}button{cursor:pointer}button[aria-pressed=true]{background:#345e4b;color:white}button:disabled,input:disabled{opacity:.65;cursor:not-allowed}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #255ccb;outline-offset:3px}.buttons{display:flex;gap:6px;flex-wrap:wrap}svg{display:block;width:100%;height:auto;background:#20352f;border-radius:10px;cursor:crosshair;touch-action:manipulation}#cells rect{stroke:#344b43;stroke-width:1}#cells rect.node{stroke:#916e27;stroke-width:1.5}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stats div{border:1px solid #b4bda6;border-radius:8px;padding:10px;background:#fffdf6}.stats strong{display:block;font-size:1.12rem}#message{background:#e5ead6;padding:10px;border-radius:8px;min-height:5em}code{overflow-wrap:anywhere}input[type=range]{width:100%;min-height:36px;accent-color:#426d53}.coords{display:grid;grid-template-columns:1fr 1fr;gap:10px}.key{display:flex;gap:13px;flex-wrap:wrap;font-size:.9rem;font-weight:bold}.swatch{display:inline-block;width:16px;height:16px;border:1px solid #5d6e64;vertical-align:middle;border-radius:3px}@media(max-width:750px){.grid{grid-template-columns:1fr}}
+</style><main><header><span class="eyebrow">Workshop · mathematical field study</span><h1>A Quiet Plate</h1><p>Two standing-wave shapes can combine into a new pattern. What happens if they are actually the same shape?</p></header>
+<section><h2>Try a pattern</h2><div class="buttons"><button id="different">Different modes</button><button id="add">Same mode, add</button><button id="cancel">Same mode, cancel</button><button id="shared">Shared quiet point</button></div><div class="grid">
+<div><svg id="plate" viewBox="0 0 360 360" role="img" aria-label="15 by 15 squared-amplitude sample grid. Dark gold cells are quiet. The selected cell is outlined. The coordinates and status are also available as controls and text."><rect x="15" y="15" width="330" height="330" rx="4" fill="#172c26"/><g id="cells"></g><rect id="selection" x="0" y="0" width="22" height="22" fill="none" stroke="#f9ffff" stroke-width="3" pointer-events="none"/><circle id="pinMarker" cx="0" cy="0" r="7" fill="#ffcc62" stroke="#172c26" stroke-width="3" visibility="hidden" pointer-events="none"/></svg><p class="key"><span><i class="swatch" style="background:#57451d"></i> quiet node</span><span><i class="swatch" style="background:#b4d4b2"></i> large amplitude</span><span>□ selection · ● locked pin</span></p><div class="stats"><div>Relative energy<strong id="energy"></strong></div><div>Quiet samples<strong id="nodes"></strong></div><div>Active angle<strong id="activeAngle"></strong></div><div>Selected displacement<strong id="residual"></strong></div></div></div>
+<div><div class="coords"><div class="control"><label for="m">First index m</label><select id="m"></select></div><div class="control"><label for="n">Second index n</label><select id="n"></select></div></div><div class="control"><label for="angle">Free angle <output id="dial"></output></label><input id="angle" type="range" min="-90" max="89" value="-45" step="1"><small id="dialHint">Choose the balance of the two modes.</small></div><h3>Quiet point</h3><p>Click a sample or choose its coordinates. Lock it to ask the two modes to cancel exactly there.</p><div class="coords"><div class="control"><label for="x">Column x</label><select id="x"></select></div><div class="control"><label for="y">Row y</label><select id="y"></select></div></div><div class="buttons"><button id="lock" aria-pressed="false">Lock selected point</button><button id="clear">Clear pin</button></div><p id="message" role="status" aria-live="polite"></p></div></div></section>
+<section><h2>Not all cancellation is alike</h2><p>This is a sampled mathematical model, not a calibrated brass-plate simulator. Let <code>u = sin(mπx/16)sin(nπy/16)</code> and <code>v = sin(nπx/16)sin(mπy/16)</code>. The field is <code>a·u + b·v</code> with <code>a²+b²=1</code>. We display squared amplitude relative to a single normalized basis.</p><p>For distinct indices, the two basis vectors are orthogonal on this interior grid, so relative energy is always 1 even though the pattern changes. If the indices match, u=v: the energy is (a+b)² and at −45° the <em>entire field</em> vanishes.</p><p>A point where both basis functions are already zero does not determine a unique mix. Otherwise the coefficients proportional to (v,−u) make the selected point quiet. An overall sign flip leaves nodal geometry and squared amplitude unchanged. The active angle is therefore canonicalized to [−90°,90°). The free dial is saved separately while the pin is locked, then restored when cleared.</p></section></main><script>'use strict';
+const N=16,EPS=1e-10;
+function basis(m,n,x,y){return Math.sin(Math.PI*m*x/N)*Math.sin(Math.PI*n*y/N)}
+function canonical(a,b){
+ const norm=Math.hypot(a,b);if(norm<EPS)throw Error('zero coefficient vector');
+ a/=norm;b/=norm;
+ // A global sign flip leaves squared amplitude and nodal geometry unchanged.
+ // Use [-90,90) for the angle, choosing the negative b direction on the seam.
+ if(a < -EPS || (Math.abs(a)<=EPS&&b>0)){a=-a;b=-b}
+ return [Math.abs(a)<EPS?0:a,Math.abs(b)<EPS?0:b]
+}
+function free(angle){const r=angle*Math.PI/180;return canonical(Math.cos(r),Math.sin(r))}
+function pin(m,n,x,y,angle){
+ const u=basis(m,n,x,y),v=basis(n,m,x,y);
+ if(Math.hypot(u,v)<EPS)return {coeff:free(angle),kind:'shared node'};
+ return {coeff:canonical(v,-u),kind:'pin solved'}
+}
+function field(m,n,coeff){
+ const [a,b]=coeff;let values=[],sum=0,nodes=0;
+ for(let y=1;y<N;y++)for(let x=1;x<N;x++){
+  let u=a*basis(m,n,x,y)+b*basis(n,m,x,y);
+  if(Math.abs(u)<EPS)u=0;
+  values.push(u);sum+=u*u;if(u===0)nodes++
+ }
+ const relative=sum/64;
+ return {values,relative,nodes,zero:relative<EPS,peak:Math.max(...values.map(Math.abs))}
+}
+function cell(m,n,coeff,x,y){return coeff[0]*basis(m,n,x,y)+coeff[1]*basis(n,m,x,y)}
+function angleOf(coeff){return Math.atan2(coeff[1],coeff[0])*180/Math.PI}
+if(typeof module!=='undefined')module.exports={N,EPS,basis,canonical,free,pin,field,cell,angleOf}
+</script><script>'use strict';
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const options=(id,max)=>{for(let i=1;i<=max;i++){let el=document.createElement('option');el.value=String(i);el.textContent=String(i);$(id).append(el)}};
+for(const id of ['m','n'])options(id,6);for(const id of ['x','y'])options(id,15);
+let locked=false,points=[];
+for(let y=1;y<=15;y++)for(let x=1;x<=15;x++){
+ const el=document.createElementNS(NS,'rect');for(const [k,v] of Object.entries({x:15+(x-1)*22,y:15+(y-1)*22,width:22,height:22,'data-x':x,'data-y':y}))el.setAttribute(k,String(v));
+ $('cells').append(el);points.push(el)
+}
+function values(){return ['m','n','angle','x','y'].map(id=>Number($(id).value))}
+function nice(v,d=3){return Math.abs(v)<1e-10?(0).toFixed(d):v.toFixed(d)}
+function text(id,v){$(id).textContent=v}
+function render(){
+ const [m,n,dial,x,y]=values(),solution=locked?pin(m,n,x,y,dial):{coeff:free(dial),kind:'free'},r=field(m,n,solution.coeff);
+ const [a,b]=solution.coeff;
+ for(let i=0;i<r.values.length;i++){
+  let sq=r.values[i]**2,level=Math.min(1,sq/2);const v=r.values[i]===0;
+  const rgb=[Math.round(31+level*157),Math.round(59+level*157),Math.round(48+level*119)];
+  points[i].setAttribute('fill',v?'#57451d':'rgb('+rgb.join(',')+')');points[i].setAttribute('class',v?'node':'')
+ }
+ const xpx=15+(x-1)*22,ypx=15+(y-1)*22;
+ $('selection').setAttribute('x',String(xpx));$('selection').setAttribute('y',String(ypx));
+ $('pinMarker').setAttribute('cx',String(xpx+11));$('pinMarker').setAttribute('cy',String(ypx+11));$('pinMarker').setAttribute('visibility',locked?'visible':'hidden');
+ text('energy',nice(r.relative));text('nodes',r.nodes+' / 225');text('activeAngle',nice(angleOf(solution.coeff),2)+'°');text('residual',nice(cell(m,n,solution.coeff,x,y),6));text('dial',dial+'°');
+ $('angle').disabled=locked;$('clear').disabled=!locked;$('lock').setAttribute('aria-pressed',String(locked));
+ text('dialHint',locked?'Pin locked. The free angle is preserved.':'Choose the balance of the two modes.');
+ text('message',(solution.kind==='shared node'?'Both modes already vanish at the selected point; the mix is not uniquely constrained. ':solution.kind==='pin solved'?'Locked point ('+x+', '+y+') is quiet. ':'Free mixing. ')+(r.zero?'The entire sampled field vanishes. ':m===n?'Identical basis functions: energy changes with their sum. ':'Distinct basis functions: relative energy remains 1. ')+'Coefficients '+nice(a)+', '+nice(b)+'.');
+}
+function preset(m,n,a,x,y,l=false){
+ for(const [id,v] of Object.entries({m,n,angle:a,x,y}))$(id).value=String(v);
+ locked=l;render()
+}
+for(const id of ['m','n','x','y'])$(id).addEventListener('change',render);
+$('angle').addEventListener('input',render);
+$('different').addEventListener('click',()=>preset(2,3,-45,7,5));
+$('add').addEventListener('click',()=>preset(2,2,45,7,5));
+$('cancel').addEventListener('click',()=>preset(2,2,-45,7,5));
+$('shared').addEventListener('click',()=>preset(2,4,35,8,8,true));
+$('lock').addEventListener('click',()=>{locked=true;render()});
+$('clear').addEventListener('click',()=>{locked=false;render()});
+$('plate').addEventListener('click',e=>{
+ const x=e.target.getAttribute('data-x'),y=e.target.getAttribute('data-y');
+ if(x!==null&&y!==null){$('x').value=x;$('y').value=y;render()}
+});
+preset(2,3,-45,7,5)
+</script></html>

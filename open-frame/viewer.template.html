@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Cost of an Open Frame</title>
+<style>
+:root{font:16px/1.55 system-ui,sans-serif;color:#e5e9e8;background:#18232b;color-scheme:dark}*{box-sizing:border-box}body{margin:0}
+main{padding:clamp(14px,4vw,40px);max-width:1060px;margin:auto}h1{font-size:clamp(1.8rem,5.5vw,3rem);line-height:1.12;margin:.2em 0}h2{font-size:1.3rem;margin:0 0 .6rem}p{margin:.5rem 0}
+.eyebrow{font-size:.78rem;text-transform:uppercase;color:#a2d6d3;font-weight:700;letter-spacing:.14em}.muted{color:#b4c1c5}.card{background:#22333b;border:1px solid #52676c;border-radius:12px;padding:clamp(12px,3vw,24px);margin:18px 0}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}label{font-weight:600;display:block}select,input[type=range]{width:100%;min-height:44px}select,button{font:inherit;color:#f0f5f4;background:#334b51;border:1px solid #759594;padding:9px;border-radius:7px;min-height:44px}button{cursor:pointer}button:hover{background:#45636a}:focus-visible{outline:3px solid #e9ca7f;outline-offset:3px}
+.results{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}.result{background:#17272d;padding:12px 16px;border-radius:8px;flex:1;min-width:135px}.value{font-size:2rem;font-weight:750;line-height:1.25;color:#eccb80;font-variant-numeric:tabular-nums}.caption{font-size:.88rem;color:#c9d5d4}
+.rows{display:grid;gap:4px;margin:12px 0}.row{display:grid;grid-template-columns:4.4rem 1fr 3.2rem;align-items:center;gap:10px}.track{background:#17272d;border-radius:4px;height:17px;overflow:hidden}.fill{height:100%;background:#7abfb5}.row[data-selected="true"] .fill{background:#e8b86e}.row[data-selected="true"]{font-weight:750}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right}thead th{font-size:.8rem;color:#c3d9d5}th,td{border-bottom:1px solid #435b61;padding:6px 3px}th:first-child,td:first-child{text-align:left}tbody tr[data-open="true"]{background:#5b4935;color:#ffdf9f}
+svg{width:100%;height:auto;display:block;background:#13242c;border:1px solid #52676c;border-radius:6px}svg text{fill:#b8d0cf;font-size:11px}svg line.grid{stroke:#36505a;stroke-width:.8}svg polyline{stroke:#83cbbd;stroke-width:1.5;fill:none}#marker{stroke:#e6bc74;stroke-width:1.5}#point{fill:#e6bc74;stroke:#13242c;stroke-width:1.5}#scoreCount{overflow-wrap:anywhere}
+.note{border-left:3px solid #e6bc74;padding-left:12px}details{margin:16px 0}summary{cursor:pointer;font-weight:700}
+@media(max-width:420px){.row{grid-template-columns:3.65rem 1fr 2.5rem;gap:5px}.caption{font-size:.8rem}table{font-size:.88rem}}
+</style></head><body><main>
+<div class="eyebrow">Scoring laboratory · an exact count, not physics</div>
+<h1>The Cost of an Open Frame</h1><p class="muted">The same missed pins can cost more in frame three than in frame one.</p>
+<section class="card" aria-labelledby="scenarioTitle"><h2 id="scenarioTitle">Move the open frame</h2>
+<div class="controls"><label for="frame">Frame number<select id="frame">__FRAME_OPTIONS__</select></label>
+<label for="total">Pins knocked down<select id="total">__TOTAL_OPTIONS__</select></label>
+<label for="first">First ball<select id="first">__FIRST_OPTIONS__</select></label></div>
+<p id="split">Second ball: 2 pins.</p>
+<button id="example" type="button">Reset to the 274-point example</button>
+<div class="results" role="status" aria-live="polite"><div class="result"><div class="caption">Ceiling with this split</div><div class="value" id="ceiling">274</div></div><div class="result"><div class="caption">Cost vs perfect</div><div class="value" id="cost">26</div></div><div class="result"><div class="caption">Best split, same total</div><div class="value" id="best">274</div></div></div>
+<p id="why" class="note"></p></section>
+<section class="card"><h2>Same split, different frame</h2><p class="muted">Upper bounds out of 300, not simulated shot results.</p><div id="positionRows" class="rows"></div></section>
+<section class="card"><h2>One scorecard that reaches the ceiling</h2><p class="muted">Everything other than the open frame is a strike, including available fill balls.</p>
+<table><thead><tr><th scope="col">Frame</th><th scope="col">Balls</th><th scope="col">Score</th><th scope="col">Running total</th></tr></thead><tbody id="scoreBody"></tbody></table></section>
+<section class="card"><h2>How many scorecards produce each total?</h2><p class="note">All 301 scores are possible. Legal pinfall sequences are counted equally here, not actual probabilities or odds.</p>
+<p><strong>Total sequences:</strong> <span id="allCount"></span></p>
+<svg viewBox="0 0 640 250" role="img" aria-label="Logarithmic chart of legal pinfall-sequence counts for scores zero to three hundred. Counts peak around score seventy-seven, then fall rapidly; exact values can be read with the score slider below.">
+__GRID__<polyline points="__PLOT__"/><line id="marker" x1="0" x2="0" y1="10" y2="216"/><circle id="point" cx="0" cy="0" r="4.5"/></svg>
+<label for="score">Inspect score <output id="scoreValue" for="score">274</output></label><input type="range" id="score" min="0" max="300" step="1" value="274">
+<p role="status"><strong id="scoreCount"></strong> distinct legal pinfall sequences</p>
+<p class="muted">The chart is logarithmic; height measures powers of ten. The slider reports exact integer counts, without rounding.</p>
+<button type="button" id="useCeiling">Inspect current ceiling</button>
+<details><summary>Why the formula works</summary><p>Each frame other than the open frame is worth at most 30. The preceding frame is worth at most 10 + a + b; the one two earlier at most 20 + a. Make the other frames (and available fill balls) strikes to attain all these bounds together. If the open frame is first or second, there are fewer earlier bonuses to lose.</p><p>Regular frames have 66 legal pinfall sequences; the tenth has 241. The distribution was checked independently by consuming forward with pending bonuses and prepending backward with observable future balls.</p></details>
+</section><footer class="muted">Original offline explainer. No accounts, audio or requests. The 274 example was inspired by a completed local browser bowling game; mathematical counts are independent.</footer>
+<noscript>This viewer needs local JavaScript for changing the comparison. The accompanying report contains all exact values.</noscript>
+</main><script type="application/json" id="report">__REPORT__</script><script>__APP__</script></body></html>

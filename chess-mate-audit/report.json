@@ -1,0 +1,215 @@
+{
+  "validation": {
+    "initial_perft": [
+      20,
+      400,
+      8902
+    ],
+    "terminal_mate": true,
+    "stalemate_not_mate": true,
+    "four_promotions": true,
+    "en_passant_capture": true,
+    "en_passant_pin": true
+  },
+  "cases": [
+    {
+      "name": "Corridor",
+      "display_mate": 1,
+      "fen": "6k1/5ppp/8/8/8/5N2/5PPP/3R2K1 w - - 0 1",
+      "hint": "d1d8",
+      "played": [
+        "d1d8"
+      ],
+      "exact_distance_within_bound": 1,
+      "shortest_first_moves": [
+        "d1d8"
+      ],
+      "hint_guarantees_within_bound": true,
+      "black_defense_count": 0,
+      "defenses": [],
+      "browser_line_is_legal_mate": true
+    },
+    {
+      "name": "Arabian",
+      "display_mate": 2,
+      "fen": "5n1k/3R1p2/5N1p/7R/8/6P1/6KP/8 w - - 0 1",
+      "hint": "d7f7",
+      "played": [
+        "d7f7",
+        "f8d7",
+        "f7h7"
+      ],
+      "exact_distance_within_bound": 2,
+      "shortest_first_moves": [
+        "d7f7"
+      ],
+      "hint_guarantees_within_bound": true,
+      "black_defense_count": 4,
+      "defenses": [
+        {
+          "reply": "f8d7",
+          "white_mate_distance_after_reply": 1,
+          "shortest_followups": [
+            "f7h7",
+            "h5h6"
+          ]
+        },
+        {
+          "reply": "f8e6",
+          "white_mate_distance_after_reply": 1,
+          "shortest_followups": [
+            "f7h7",
+            "h5h6"
+          ]
+        },
+        {
+          "reply": "f8g6",
+          "white_mate_distance_after_reply": 1,
+          "shortest_followups": [
+            "f7h7",
+            "h5h6"
+          ]
+        },
+        {
+          "reply": "f8h7",
+          "white_mate_distance_after_reply": 1,
+          "shortest_followups": [
+            "f7h7"
+          ]
+        }
+      ],
+      "browser_line_is_legal_mate": true
+    },
+    {
+      "name": "Opera",
+      "display_mate": 2,
+      "fen": "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PP1/2KR4 w - - 0 1",
+      "hint": "b3b8",
+      "played": [
+        "b3b8",
+        "d7b8",
+        "d1d8"
+      ],
+      "exact_distance_within_bound": 2,
+      "shortest_first_moves": [
+        "b3b8"
+      ],
+      "hint_guarantees_within_bound": true,
+      "black_defense_count": 1,
+      "defenses": [
+        {
+          "reply": "d7b8",
+          "white_mate_distance_after_reply": 1,
+          "shortest_followups": [
+            "d1d8"
+          ]
+        }
+      ],
+      "browser_line_is_legal_mate": true
+    },
+    {
+      "name": "Smother",
+      "display_mate": 2,
+      "fen": "5r1k/6pp/7N/8/8/1Q6/6P1/6K1 w - - 0 1",
+      "hint": "b3g8",
+      "played": [
+        "b3g8",
+        "f8g8",
+        "h6f7"
+      ],
+      "exact_distance_within_bound": 2,
+      "shortest_first_moves": [
+        "b3g8"
+      ],
+      "hint_guarantees_within_bound": true,
+      "black_defense_count": 1,
+      "defenses": [
+        {
+          "reply": "f8g8",
+          "white_mate_distance_after_reply": 1,
+          "shortest_followups": [
+            "h6f7"
+          ]
+        }
+      ],
+      "browser_line_is_legal_mate": true
+    },
+    {
+      "name": "Boden",
+      "display_mate": 2,
+      "fen": "1bkr3r/pp3ppp/2p5/8/4PB2/2Q5/PPP3PP/2KR1B2 w - - 0 1",
+      "hint": "c3c6",
+      "played": [
+        "c3c6",
+        "b8c7",
+        "c6c7"
+      ],
+      "exact_distance_within_bound": 2,
+      "shortest_first_moves": [
+        "c3c6"
+      ],
+      "hint_guarantees_within_bound": true,
+      "black_defense_count": 2,
+      "defenses": [
+        {
+          "reply": "b7c6",
+          "white_mate_distance_after_reply": 1,
+          "shortest_followups": [
+            "f1a6"
+          ]
+        },
+        {
+          "reply": "b8c7",
+          "white_mate_distance_after_reply": 1,
+          "shortest_followups": [
+            "c6c7"
+          ]
+        }
+      ],
+      "browser_line_is_legal_mate": true
+    },
+    {
+      "name": "Escalator",
+      "display_mate": 3,
+      "fen": "6k1/5p1p/6pQ/8/8/5N2/5PP1/6K1 w - - 0 1",
+      "hint": "f3g5",
+      "played": [
+        "f3g5",
+        "g8h8",
+        "h6f8"
+      ],
+      "exact_distance_within_bound": 3,
+      "shortest_first_moves": [
+        "f3g5"
+      ],
+      "hint_guarantees_within_bound": true,
+      "black_defense_count": 3,
+      "defenses": [
+        {
+          "reply": "f7f5",
+          "white_mate_distance_after_reply": 2,
+          "shortest_followups": [
+            "f2f4",
+            "h6h7"
+          ]
+        },
+        {
+          "reply": "f7f6",
+          "white_mate_distance_after_reply": 2,
+          "shortest_followups": [
+            "h6h7"
+          ]
+        },
+        {
+          "reply": "g8h8",
+          "white_mate_distance_after_reply": 1,
+          "shortest_followups": [
+            "h6f8",
+            "h6h7"
+          ]
+        }
+      ],
+      "browser_line_is_legal_mate": true
+    }
+  ]
+}

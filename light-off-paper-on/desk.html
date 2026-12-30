@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Light Off, Paper On</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#172534;color:#eee6d6;font:16px/1.45 system-ui,sans-serif}main{padding:1rem;max-width:1100px;margin:auto}header h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.1;margin:.2em 0}.tag{text-transform:uppercase;letter-spacing:.15em;color:#a7c9cb;font-size:.8rem}header p{max-width:70ch;color:#b8cbd0}.panel{border:1px solid #5b7280;border-radius:16px;background:#213747;padding:1rem;margin:1rem 0}h2{margin:0 0 .65rem;font-size:1.2rem}.cols{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}.inputs{background:#132938;border-radius:12px;padding:.85rem}.case{color:#e9e6d6;font-weight:650}.ctrl{display:grid;grid-template-columns:5rem minmax(0,1fr) 3.2rem;gap:.5rem;align-items:center;margin:.7rem 0}.ctrl input{width:100%;accent-color:#91c5c1}label{font-weight:650}select,button,input{font:inherit}button,select{background:#2d4a58;color:#f1ead8;border-radius:8px;border:1px solid #6d9b9b;padding:.6rem .8rem;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f4ce87;outline-offset:3px}.buttons{display:flex;gap:.5rem;flex-wrap:wrap}.swatches{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:1rem 0}.swatch{min-height:100px;border:2px solid #7893a0;border-radius:12px;display:flex;align-items:flex-end;justify-content:center;position:relative}.swatch.undefined{background:repeating-linear-gradient(135deg,#213747,#213747 9px,#526677 9px,#526677 18px)}.badge{background:#142632;color:#fff6e4;padding:.35rem .5rem;margin:.45rem;font-size:.86rem;border-radius:8px;text-align:center}.status{font-variant-numeric:tabular-nums}.details{min-height:5rem;color:#c3d7d9;font-size:.9rem}.result{padding:.85rem;border-radius:12px;background:#152b3b}.note{color:#b8cbd0;font-size:.9rem}.clip{color:#ffce99}.card:focus-visible{outline:3px solid #f4ce87}footer{color:#b8cbd0;font-size:.85rem}button[aria-pressed=true]{background:#e7c786;color:#293b42}@media(max-width:720px){.cols{grid-template-columns:1fr}.swatch{min-height:80px}}
+</style><main><header><div class="tag">Workshop / light desk</div><h1>Light Off, Paper On</h1><p>Two imaginary lanterns shine red, green and blue light onto backgrounds. A bright swatch can hide a dark lamp; two differently powered lamps can share the same mix. Test both claims without changing the meaning of zero.</p></header>
+<section class="panel"><h2>Compare two lanterns</h2><div class="buttons"><button id="off">Both lamps off</button><button id="scale">Same mix, different power</button><button id="clip">Clipped look-alikes</button><button id="swap">Swap A and B</button><button id="reset">Reset</button></div><div class="cols" id="cards"></div><div class="result" id="comparison" role="status"></div></section>
+<section class="panel"><h2>What do the swatches mean?</h2><p>The left swatch adds lamp emission and background in linear RGB, clips each channel to display range, then encodes to an 8-bit sRGB preview. The right swatch normalizes only emitted light to its brightest channel. Same color proportions can appear at different powers. With zero emission there is no proportion to normalize, so the right swatch is intentionally hatched.</p><p class="note">As a countable example, choose each channel from 0, 10, …, 100% on black. At 100% master power all 1,331 combinations produce distinct 8-bit RGB colors. At 200% power the six distinct output levels per channel give only 216 colors. Clipping merges 1,115 distinct settings into repeats. This is an idealized RGB classroom model, not measured spectrum/colorimetry: RGB proportions are not CIE chromaticity coordinates, the ambient floor is additive, and clipped values are not physically equivalent. The weighted light total uses 0.2126R+0.7152G+0.0722B before clipping.</p></section><footer>Silent and self-contained. No external assets or live data.</footer></main><script>
+'use strict';
+const floors={black:[0,0,0],moon:[200,400,800],paper:[1200,600,200]};
+function encode(x){let p=Math.max(0,Math.min(1,x));let s=p<=.0031308?12.92*p:1.055*Math.pow(p,1/2.4)-.055;return Math.floor(s*255+.5)}
+function hex(rgb){return '#'+rgb.map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase()}
+function mix(ch,power,floor){
+ if(ch.length!==3||ch.some(v=>!Number.isInteger(v)||v<0||v>100)||!Number.isInteger(power)||power<0||power>200||!Object.hasOwn(floors,floor))throw Error('invalid control');
+ const emission=ch.map(v=>v*power),sum=emission.reduce((a,b)=>a+b,0),screen=emission.map((v,i)=>v+floors[floor][i]),peak=Math.max(...emission);
+ const rgb=screen.map(v=>encode(v/10000)),normalized=peak?emission.map(v=>encode(v/peak)):null;
+ return {emission,sum,screen,rgb,hex:hex(rgb),ratios:sum?emission.map(v=>v/sum):null,normalized,clip:screen.map(v=>v>10000),weighted:emission.reduce((a,v,i)=>a+v*[2126,7152,722][i],0)/1e8};
+}
+function sameRatio(a,b){if(!a.sum||!b.sum)return null;return a.emission.every((v,i)=>v*b.sum===b.emission[i]*a.sum)}
+if(typeof module==='object')module.exports={floors,encode,hex,mix,sameRatio};
+
+const $=id=>document.getElementById(id),make=(tag,txt='',cl='')=>{let e=document.createElement(tag);e.className=cl;e.textContent=txt;return e};
+const state=[{ch:[60,30,10],power:100,floor:'black'},{ch:[60,30,10],power:40,floor:'moon'}],cards=[];
+const defaults=()=>[{ch:[60,30,10],power:100,floor:'black'},{ch:[60,30,10],power:40,floor:'moon'}];
+function attach(i){let parent=make('div','','inputs'),h=make('h2','Lantern '+['A','B'][i]),sliders=[],vals=[];parent.append(h);
+ for(let j=0;j<4;j++){let row=make('div','','ctrl'),id='s'+i+'-'+j,l=make('label',['Red','Green','Blue','Power'][j]);l.htmlFor=id;let input=make('input'),out=make('output','','status');input.type='range';input.id=id;input.min='0';input.max=String(j===3?200:100);input.step='1';input.addEventListener('input',()=>{let n=Number(input.value);if(j===3)state[i].power=n;else state[i].ch[j]=n;render()});row.append(l,input,out);parent.append(row);sliders.push(input);vals.push(out)}
+ let l=make('label','Background'),sel=make('select');l.htmlFor='floor'+i;sel.id='floor'+i;for(let [v,n] of [['black','Black screen'],['moon','Moonlit floor'],['paper','Warm paper']]){let o=make('option',n);o.value=v;sel.append(o)}sel.addEventListener('change',()=>{state[i].floor=sel.value;render()});parent.append(l,sel);
+ let sw=make('div','','swatches'),lit=make('div','','swatch'),normal=make('div','','swatch'),l1=make('span','','badge'),l2=make('span','','badge');lit.append(l1);normal.append(l2);sw.append(lit,normal);parent.append(sw);
+ let details=make('div','','details');parent.append(details);$('cards').append(parent);cards.push({sliders,vals,sel,lit,normal,l1,l2,details})
+}
+for(let i=0;i<2;i++)attach(i);
+function repr(v){return v.map(x=>(x/10000).toFixed(4)).join(' / ')}
+function render(){let results=state.map(s=>mix(s.ch,s.power,s.floor));for(let i=0;i<2;i++){let s=state[i],r=results[i],c=cards[i];[...s.ch,s.power].forEach((v,j)=>{c.sliders[j].value=String(v);c.vals[j].textContent=v+'%'});c.sel.value=s.floor;
+ c.lit.style.backgroundColor=r.hex;c.l1.textContent='Screen '+r.hex;c.lit.setAttribute('aria-label','Displayed swatch '+r.hex);
+ c.normal.className='swatch'+(r.normalized?'':' undefined');c.normal.style.backgroundColor=r.normalized?hex(r.normalized):'';
+ c.l2.textContent=r.normalized?'Normalized '+hex(r.normalized):'Undefined · no emission';c.normal.setAttribute('aria-label',c.l2.textContent);
+ c.details.textContent='Emission '+repr(r.emission)+' · weighted light '+r.weighted.toFixed(4)+' · '+(r.ratios?'RGB proportions '+r.ratios.map(v=>(v*100).toFixed(2)+'%').join(' / '):'No emitted light; no RGB proportions')+' · '+(r.clip.some(Boolean)?'Clipped channels '+r.clip.map((v,j)=>v?'RGB'[j]:'').filter(Boolean).join(', '):'No clipping');
+ }
+ let [a,b]=results,ratio=sameRatio(a,b),screen=a.hex===b.hex,eq=a.emission.every((v,i)=>v===b.emission[i]);$('comparison').textContent=(ratio===null?'At least one mix is undefined.':ratio?'Same emitted RGB proportions.':'Different emitted RGB proportions.')+' '+(eq?'Emitted light is identical.':'Emitted light differs.')+' '+(screen?'The display swatches match.':'The display swatches differ.')+' '+(a.sum===0&&b.sum===0?'Both lamps are off; any visible color comes from the backgrounds.':'');
+ return results}
+function preset(a,b){state[0]=a;state[1]=b;render()}
+$('off').addEventListener('click',()=>preset({ch:[80,20,40],power:0,floor:'black'},{ch:[0,0,0],power:100,floor:'paper'}));
+$('scale').addEventListener('click',()=>preset({ch:[80,40,20],power:100,floor:'black'},{ch:[80,40,20],power:25,floor:'black'}));
+$('clip').addEventListener('click',()=>preset({ch:[100,75,0],power:150,floor:'black'},{ch:[100,100,0],power:120,floor:'black'}));
+$('swap').addEventListener('click',()=>{[state[0],state[1]]=[state[1],state[0]];render()});$('reset').addEventListener('click',()=>preset(...defaults()));
+render();
+
+</script></html>

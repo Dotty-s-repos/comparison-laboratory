@@ -1,0 +1,191 @@
+{
+  "fixed_contexts": 177147,
+  "full_outcomes": 531441,
+  "counts": {
+    "equal_points": 20967,
+    "equal_points_and_direct": 9963,
+    "any_change": 8070,
+    "strict_reversal": 3190,
+    "strict_reversal_equal_direct": 1794,
+    "tied_top_all_outcomes": 5511,
+    "strict_reversal_tied_top": 814,
+    "strict_reversal_tied_top_equal_direct": 606,
+    "strict_reversal_exclusive_top_equal_direct": 606
+  },
+  "patterns": {
+    "===": 4413,
+    "=AA": 1220,
+    "=BB": 1220,
+    "A=B": 1547,
+    "AA=": 1220,
+    "AAA": 4242,
+    "AAB": 24,
+    "ABB": 24,
+    "B=A": 1547,
+    "BAA": 24,
+    "BB=": 1220,
+    "BBA": 24,
+    "BBB": 4242
+  },
+  "example": {
+    "fixed": [
+      0,
+      0,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "games": [
+      [
+        "A",
+        "B"
+      ],
+      [
+        "A",
+        "C"
+      ],
+      [
+        "A",
+        "D"
+      ],
+      [
+        "B",
+        "C"
+      ],
+      [
+        "B",
+        "D"
+      ],
+      [
+        "C",
+        "D"
+      ],
+      [
+        "B",
+        "A"
+      ],
+      [
+        "C",
+        "A"
+      ],
+      [
+        "D",
+        "A"
+      ],
+      [
+        "C",
+        "B"
+      ],
+      [
+        "D",
+        "B"
+      ],
+      [
+        "D",
+        "C"
+      ]
+    ],
+    "changed_index": 5,
+    "choices": [
+      {
+        "cd_white_half_points": 0,
+        "points2": [
+          8,
+          8,
+          3,
+          5
+        ],
+        "sb4": [
+          42,
+          38,
+          21,
+          25
+        ],
+        "sign": 1
+      },
+      {
+        "cd_white_half_points": 1,
+        "points2": [
+          8,
+          8,
+          4,
+          4
+        ],
+        "sb4": [
+          40,
+          40,
+          24,
+          24
+        ],
+        "sign": 0
+      },
+      {
+        "cd_white_half_points": 2,
+        "points2": [
+          8,
+          8,
+          5,
+          3
+        ],
+        "sb4": [
+          38,
+          42,
+          25,
+          21
+        ],
+        "sign": -1
+      }
+    ],
+    "fulls": [
+      [
+        0,
+        0,
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        2,
+        2,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        2,
+        2,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "exclusive_top": true
+  }
+}

@@ -1,0 +1,43 @@
+game,white,black
+1,Lantern4K,Luna
+2,Argon-4K,Luna
+3,Tape Rook,DS3
+4,Argon-4K,PrismRook 4K
+5,DS3,Luna
+6,Carbon-4K,Luna
+7,Argon-4K,DS3
+8,Tape Rook,Carbon-4K
+9,PrismRook 4K,DS3
+10,DS3,Carbon-4K
+11,Carbon-4K,Tape Rook
+12,Luna,PrismRook 4K
+13,DS3,PrismRook 4K
+14,Luna,Carbon-4K
+15,Lantern4K,Carbon-4K
+16,Luna,DS3
+17,Tape Rook,Lantern4K
+18,Argon-4K,Carbon-4K
+19,Luna,Argon-4K
+20,DS3,Tape Rook
+21,DS3,Lantern4K
+22,PrismRook 4K,Luna
+23,Luna,Lantern4K
+24,Carbon-4K,DS3
+25,Luna,Tape Rook
+26,Lantern4K,PrismRook 4K
+27,PrismRook 4K,Argon-4K
+28,Carbon-4K,PrismRook 4K
+29,Lantern4K,DS3
+30,Argon-4K,Tape Rook
+31,PrismRook 4K,Carbon-4K
+32,Tape Rook,Argon-4K
+33,PrismRook 4K,Tape Rook
+34,Carbon-4K,Argon-4K
+35,Lantern4K,Argon-4K
+36,Carbon-4K,Lantern4K
+37,Lantern4K,Tape Rook
+38,Tape Rook,PrismRook 4K
+39,PrismRook 4K,Lantern4K
+40,Argon-4K,Lantern4K
+41,DS3,Argon-4K
+42,Tape Rook,Luna

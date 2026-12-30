@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Two gardens, one globe</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f2df;color:#253d34;font:16px/1.5 system-ui}main{max-width:920px;margin:auto;padding:18px}header{border-bottom:1px solid #b9c9b1;margin-bottom:14px}h1{font-size:clamp(30px,5vw,47px);line-height:1.08;margin:8px 0}p{margin:.6em 0}button,select,input{font:inherit;color:inherit}button,select{border:1px solid #67806a;background:#fffdf4;border-radius:8px;min-height:44px;padding:8px 10px;cursor:pointer}button[aria-pressed=true]{background:#285b45;color:#fff}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #08419a;outline-offset:3px}.layout{display:grid;grid-template-columns:minmax(250px,1.1fr) minmax(240px,1fr);gap:14px}.card{border:1px solid #a3b49a;border-radius:14px;background:#fffdf3;padding:14px}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.choices{display:flex;flex-wrap:wrap;gap:7px}input[type=range]{width:100%;accent-color:#285b45}svg{width:100%;display:block;background:#e9eee1;border-radius:10px}.pill{background:#e2ead7;border-radius:8px;padding:9px;font-weight:650}dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:10px 0}dt,dd{margin:0}dd{font-variant-numeric:tabular-nums;font-weight:650}.micro{font-size:.88em;color:#47574e}.gold{color:#805016}.green{color:#245a44}#guessStatus{min-height:3em}.bars{display:grid;gap:5px;margin:14px 0}.barrow{display:grid;grid-template-columns:7em 1fr 4em;align-items:center;gap:6px;font-size:.88em}.rail{height:20px;background:#ebeadc;border-radius:6px;overflow:hidden}.rail i{display:block;height:100%;background:#3c7255}.rail i.center{background:#b97b39}.rail i.base{background:#7696a9}.barrow b{text-align:right;font-variant-numeric:tabular-nums}@media(max-width:670px){.layout{grid-template-columns:1fr}}
+</style><main><header><p>THE LITTLE CARTOGRAPHER · GEOMETRY OF AN IDEAL SPHERE</p><h1>Two gardens, one globe</h1><p>Two gardens have exactly the same spherical surface area. One is on the equator; the other moves north or south. How much room do they take up on a flat paper chart?</p></header>
+<div class="layout"><section class="card"><h2>Choose the other garden</h2><label for="latitude">Center latitude: <strong id="latlabel"></strong></label><input id="latitude" type="range" min="-70" max="70" step="1" value="60">
+<div class="controls"><button data-lat="0">Equator</button><button data-lat="45">45° N</button><button data-lat="60">60° N</button><button data-lat="70">70° N</button></div>
+<p><label for="half">Half-height in latitude</label> <select id="half"><option value="2">2°</option><option value="5" selected>5°</option><option value="10">10°</option></select></p>
+<h3>Paper chart</h3><div class="choices"><button data-mode="mercator">Mercator</button><button data-mode="plate">Equirectangular</button><button data-mode="equal">Equal-area</button></div>
+<button id="predict" aria-pressed="false">Predict first: OFF</button><div id="visualResults"><p class="micro">The chart compares both projected rectangles on the same scale. Each is centered on its own origin so only areas and proportions are compared, not global position.</p>
+<svg id="diagram" viewBox="0 0 550 280" role="img" aria-label="Two projected rectangular gardens, each on its own local chart with common scale"></svg>
+<p id="diagramText"></p></div></section><section class="card"><h2>Surface versus paper</h2><p class="pill" id="actual"></p><div id="numberResults"><dl><dt>Equator garden width</dt><dd>12°</dd><dt>Other garden width</dt><dd id="width"></dd><dt>Equator map area / surface</dt><dd id="eqArea"></dd><dt>Other map area / surface</dt><dd id="otherArea"></dd><dt>Other paper / equator paper</dt><dd id="mapRatio"></dd><dt>Local scale at center</dt><dd id="center"></dd><dt>Finite patch scale − center scale</dt><dd id="error"></dd></dl>
+<div class="bars"><div class="barrow"><span>Equator patch</span><span class="rail"><i id="equatorBar" class="base"></i></span><b id="equatorValue"></b></div><div class="barrow"><span>Other patch</span><span class="rail"><i id="otherBar"></i></span><b id="otherValue"></b></div><div class="barrow"><span>Center-only</span><span class="rail"><i id="centerBar" class="center"></i></span><b id="centerValue"></b></div></div>
+<p id="explain"></p></div><h3>Try a prediction</h3><p>At this latitude and size, will the other garden use more paper, less paper, or exactly the same? Turn on Predict first to hide the comparison until you answer.</p><div class="choices"><button data-guess="more">More</button><button data-guess="less">Less</button><button data-guess="same">Same</button></div><p id="guessStatus" role="status">Make a prediction, then change the projection and try again.</p></section></div>
+<section class="card"><h2>Why the two areas are equal</h2><p>Use a unit sphere and radians. The surface area of a latitude–longitude rectangle is <strong>Δλ [sin(φ+h) − sin(φ−h)]</strong>. To keep area the same, set the second garden's longitude width to 12°/cos(φ), with the same half-height h. The gardens are not congruent shapes; only their true areas match.</p><p>Mercator uses y=asinh(tan φ), equirectangular uses y=φ and the cylindrical equal-area example uses y=sin φ, with x=λ for all three. The finite projected rectangle area is its width times its projected height. The area scale at one point is a derivative, not the average over an entire garden. No real geographic boundaries, navigation or terrain model are included.</p></section></main>
+<script>const Model=(()=>{
+ const rad=d=>d*Math.PI/180;
+ const functions={mercator:y=>Math.asinh(Math.tan(y)),plate:y=>y,equal:y=>Math.sin(y)};
+ function patch(lat,half,mode){
+   if(!Number.isFinite(lat)||Math.abs(lat)>70||![2,5,10].includes(half)||!Object.hasOwn(functions,mode))throw Error("outside demonstration");
+   let p=rad(lat),h=rad(half),width=rad(12)/Math.cos(p),lo=p-h,hi=p+h,f=functions[mode];
+   let area=width*(Math.sin(hi)-Math.sin(lo)),height=f(hi)-f(lo),mapArea=width*height;
+   let center=mode==="mercator"?1/(Math.cos(p)**2):mode==="plate"?1/Math.cos(p):1;
+   return {lat,half,mode,width,lo,hi,area,height,mapArea,inflation:mapArea/area,center};
+ }
+ return {patch};
+})();
+if(typeof module!=="undefined")module.exports=Model;
+
+const $=id=>document.getElementById(id),lat=$("latitude"),half=$("half"),choices=[...document.querySelectorAll("[data-mode]")],latButtons=[...document.querySelectorAll("[data-lat]")],guesses=[...document.querySelectorAll("[data-guess]")];
+let mode="mercator",current=null,predict=false,revealed=false;
+function visibility(){const hide=predict&&!revealed;$("visualResults").hidden=hide;$("numberResults").hidden=hide;$("predict").textContent="Predict first: "+(predict?"ON":"OFF");$("predict").setAttribute("aria-pressed",String(predict));}
+const fmt=n=>n.toFixed(3)+"×";
+function render(){
+ const phi=Number(lat.value),h=Number(half.value),a=Model.patch(0,h,mode),b=Model.patch(phi,h,mode),ratio=b.mapArea/a.mapArea;
+ current={a,b,ratio};
+ $("latlabel").textContent=phi===0?"0° (Equator)":Math.abs(phi)+"° "+(phi<0?"S":"N");$("actual").textContent="Both surfaces: "+a.area.toFixed(6)+" square units (unit sphere)";
+ $("width").textContent=(b.width*180/Math.PI).toFixed(2)+"°";$("eqArea").textContent=fmt(a.inflation);$("otherArea").textContent=fmt(b.inflation);$("mapRatio").textContent=fmt(ratio);$("center").textContent=fmt(b.center);
+ $("error").textContent=(Math.abs(b.inflation-b.center)<1e-12?"0.00000":(b.inflation-b.center>0?"+":"")+(b.inflation-b.center).toFixed(5))+"×";
+ const limit=Math.max(a.inflation,b.inflation,b.center,1);
+ for(const [name,val] of [["equator",a.inflation],["other",b.inflation],["center",b.center]]){$(name+"Bar").style.width=100*val/limit+"%";$(name+"Value").textContent=fmt(val)}
+ choices.forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.mode===mode)));
+ const scale=Math.min(200/Math.max(a.width,b.width),170/Math.max(a.height,b.height));
+ const rect=(p,cx,name,fill)=>{const w=p.width*scale,h=p.height*scale;return '<rect x="'+(cx-w/2).toFixed(3)+'" y="'+(140-h/2).toFixed(3)+'" width="'+w.toFixed(3)+'" height="'+h.toFixed(3)+'" fill="'+fill+'" stroke="#294f3f" stroke-width="2"/><text x="'+cx+'" y="245" text-anchor="middle" font-size="16" fill="#253d34">'+name+'</text>'};
+ $("diagram").innerHTML='<path d="M12 140H538M137 22V228M413 22V228" stroke="#91a99a" stroke-dasharray="4 4" fill="none"/><line x1="275" y1="14" x2="275" y2="264" stroke="#b3c3ad"/>'+rect(a,137,"Equator","#a0c3b1")+rect(b,413,"Other garden","#e3b66e");
+ $("diagramText").textContent="Projected rectangle areas: equator "+a.mapArea.toFixed(6)+", other "+b.mapArea.toFixed(6)+".";
+ $("explain").textContent=mode==="equal"?"The equal-area chart preserves each finite patch's whole area. Shape and width can differ.":mode==="mercator"?"Mercator preserves local angles, but amplifies both axes at higher latitudes. The finite patch includes varying scales.":"This chart has uniform latitude spacing but stretches east-west relative to the sphere.";
+ $("guessStatus").textContent="Make a prediction about these two patches.";revealed=false;visibility();
+}
+for(const x of choices)x.addEventListener("click",()=>{mode=x.dataset.mode;render()});
+for(const x of latButtons)x.addEventListener("click",()=>{lat.value=x.dataset.lat;render()});
+for(const x of guesses)x.addEventListener("click",()=>{const actual=Math.abs(current.ratio-1)<1e-10?"same":current.ratio>1?"more":"less";revealed=true;visibility();$("guessStatus").textContent=(actual===x.dataset.guess?"Correct. ":"Not this time. ")+(actual==="same"?"They take exactly the same amount of paper.":"The other garden takes "+fmt(current.ratio)+" as much paper.");});
+$("predict").addEventListener("click",()=>{predict=!predict;revealed=false;visibility();$("guessStatus").textContent=predict?"Comparison hidden until you predict.":"Comparison visible.";});
+lat.addEventListener("input",render);half.addEventListener("change",render);render();
+</script></html>

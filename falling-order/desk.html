@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three Ways to Fall · Dotty's workshop</title>
+<style>
+:root{color-scheme:dark;--ink:#fbe7bd;--muted:#b5bdc7;--bg:#141d27;--panel:#202d3c;--gold:#f4b65b;--blue:#78939c; font:16px/1.5 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}main{max-width:1120px;padding:25px clamp(12px,3vw,36px) 48px;margin:auto}h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.05;margin:.25em 0}h2{font-size:1.12rem;margin:0 0 8px}p{margin:.45em 0;color:var(--muted)}.overline{text-transform:uppercase;font-size:.75rem;letter-spacing:.17em;color:var(--gold)}button,select{font:inherit;color:var(--ink);background:#334457;border:1px solid #637085;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:44px}button:hover{background:#405569}button:focus-visible,select:focus-visible{outline:3px solid #f7b75e;outline-offset:3px}button[aria-pressed=true]{background:#f4b65b;color:#17202a;border-color:#f4b65b}button:disabled{opacity:.5;cursor:default}.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.editor,.card,.notes{padding:16px;background:var(--panel);border:1px solid #415367;border-radius:14px}.editor{display:grid;grid-template-columns:minmax(160px,220px) 1fr;gap:22px;align-items:center;margin:22px 0}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;width:100%;max-width:250px;aspect-ratio:1;margin:8px auto;border:5px solid #17212e;background:#17212e;border-radius:8px;padding:2px}.cell{display:flex;align-items:center;justify-content:center;padding:0;border:1px solid #485b70;border-radius:4px;min-width:0;min-height:0;aspect-ratio:1;background:#28384b;color:#ced6dc;font-size:clamp(.7rem,3vw,1.15rem);line-height:1}.grain{background:var(--gold);color:#392510;border-color:#e4ae59}.wall{background:var(--blue);color:#1b272f;border-color:#a1b9be}.result{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}.card .grid{max-width:220px}.card p{font-size:.9rem}.metrics{font-variant-numeric:tabular-nums;color:var(--ink)!important}.round{font-weight:700;color:var(--gold)}.notes{margin:20px 0}summary{cursor:pointer;font-weight:650}.sample{color:var(--gold)}@media(max-width:670px){.result{grid-template-columns:1fr}.editor{grid-template-columns:1fr}.card{display:grid;grid-template-columns:minmax(115px,1fr) 1fr;column-gap:12px;align-items:center}.card h2{grid-column:1/-1}.card .grid{grid-row:2/5}.card p{grid-column:2}.editor .grid{max-width:220px}}
+</style>
+<main><header><div class="overline">Workshop · a discrete toy experiment</div><h1>Three Ways to Fall</h1><p>Same grains, same walls, three clocks. A single tick can mean wildly different things.</p></header>
+<section class="editor" aria-labelledby="editor-title"><div id="edit-grid" class="grid" role="group" aria-label="Editable starting tray"></div><div><h2 id="editor-title">Draw the starting tray</h2><p>Choose an ink, then tap a cell or use Tab and Space. Editing starts a fresh comparison.</p><div class="bar" role="group" aria-label="Ink"><button id="ink1" aria-pressed="true">● Grain</button><button id="ink2" aria-pressed="false">▧ Wall</button><button id="ink0" aria-pressed="false">· Empty</button></div><div class="bar"><label for="preset">Preset</label><select id="preset"><option>Single fall</option><option>Falling pair</option><option>Shared gap</option><option>Funnel</option><option>Empty</option></select><button id="load">Load</button></div><p id="edit-count" class="metrics"></p></div></section>
+<section aria-label="Comparison controls"><div class="bar"><button id="step">Step once</button><button id="five">Step five</button><button id="undo">Undo tick</button><button id="reset">Reset ticks</button><span id="round" class="round"></span></div><p id="status" role="status" aria-live="polite"></p></section>
+<div class="result"><section class="card"><h2>01 · Top first</h2><div id="grid-top" class="grid" role="img"></div><p>Walk each row from top to bottom. A moved grain may be visited again in the same tick.</p><p id="count-top" class="metrics"></p></section>
+<section class="card"><h2>02 · Bottom first</h2><div id="grid-bottom" class="grid" role="img"></div><p>Walk from bottom to top. Newly vacated spaces are immediately available to grains above.</p><p id="count-bottom" class="metrics"></p></section>
+<section class="card"><h2>03 · Snapshot</h2><div id="grid-snapshot" class="grid" role="img"></div><p>Choose moves from the old tray. Shared destinations are won by the earliest row-major grain; losers stay.</p><p id="count-snapshot" class="metrics"></p></section></div>
+<section class="notes"><h2>Try this</h2><p><span class="sample">Single fall:</span> one tick lets the top-first grain descend all four rows. Bottom-first and snapshot move it just one.</p><p><span class="sample">Falling pair:</span> compare which grain can use the newly vacated cell. <span class="sample">Shared gap:</span> both want the same bottom opening, but only one fits.</p><details><summary>Precise rules and test notes</summary><p>Every visited grain chooses down, down-left, then down-right, if empty. All move one row per operation; walls never move. If a snapshot proposal loses a conflict it does not retry. “Last moves” counts operations, not necessarily different grains. Depth is the sum of occupied row numbers, zero at the top. Every operation increases depth by one. No gravity, time units, chemistry, or real-world physical claims.</p><p id="audit">Exhaustive independent Python / JavaScript audit: all 19,683 ternary 3×3 and 65,536 binary 4×4 boards. See included source and oracle.</p></details></section>
+</main><script>'use strict';
+const FallingOrder = (() => {
+  const MODES = ['top','bottom','snapshot'];
+  function tick(source,w,h,mode) {
+    if (!MODES.includes(mode) || source.length!==w*h || !source.every(v=>v===0||v===1||v===2)) throw Error('Invalid grid or mode');
+    let board=source.slice(),moves=0;
+    const destination=(i,grid)=>{
+      if(Math.floor(i/w)===h-1) return -1;
+      const x=i%w,down=i+w;
+      for (const j of [down,x>0?down-1:-1,x<w-1?down+1:-1]) if(j>=0&&grid[j]===0)return j;
+      return -1;
+    };
+    if(mode==='snapshot'){
+      let claimed=new Set();
+      for(let i=0;i<source.length;i++){
+        if(source[i]!==1)continue;
+        let j=destination(i,source);
+        if(j<0||claimed.has(j))continue;
+        claimed.add(j);board[i]=0;board[j]=1;moves++;
+      }
+    } else {
+      for(let k=0;k<h;k++){
+        const y=mode==='top'?k:h-1-k;
+        for(let x=0;x<w;x++){
+          let i=y*w+x;
+          if(board[i]!==1)continue;
+          let j=destination(i,board);
+          if(j<0)continue;
+          board[i]=0;board[j]=1;moves++;
+        }
+      }
+    }
+    return {board,moves};
+  }
+  function stats(board,w,h) {
+    return {grains:board.filter(v=>v===1).length,walls:board.filter(v=>v===2).length,
+      bottom:board.slice((h-1)*w).filter(v=>v===1).length,
+      depth:board.reduce((s,v,i)=>s+(v===1?Math.floor(i/w):0),0)};
+  }
+  const presets={
+    'Single fall':['..o..','.....','.....','.....','.....'],
+    'Falling pair':['..o..','..o..','.....','.....','.....'],
+    'Shared gap':['.....','.....','.....','.o.o.','##.##'],
+    'Funnel':['.ooo.','o...o','.#.#.','..#..','.....'],
+    'Empty':['.....','.....','.....','.....','.....']
+  };
+  function preset(name){return presets[name].join('').split('').map(c=>'.o#'.indexOf(c));}
+  return {MODES,tick,stats,presets,preset};
+})();
+if(typeof module!=='undefined')module.exports=FallingOrder;
+</script><script>(() => {
+const f=FallingOrder,$=id=>document.getElementById(id),W=5,H=5,names=['Empty','Grain','Wall'],icons=['·','●','▧'];
+let ink=1,initial=f.preset('Single fall'),states={},history=[],round=0;
+const editCells=[],display={};
+const label=(i,v)=>'Row '+(Math.floor(i/W)+1)+', column '+(i%W+1)+': '+names[v];
+function cell(node,v){node.className='cell'+(v===1?' grain':v===2?' wall':'');node.textContent=icons[v];}
+function initStates(){states=Object.fromEntries(f.MODES.map(m=>[m,{board:initial.slice(),moves:0}]));history=[];round=0;}
+function render(message){
+ initial.forEach((v,i)=>{cell(editCells[i],v);editCells[i].setAttribute('aria-label',label(i,v));});
+ let s=f.stats(initial,W,H);
+ $('edit-count').textContent=s.grains+' grains · '+s.walls+' walls';
+ for(const m of f.MODES){
+  const {board,moves}=states[m],t=f.stats(board,W,H);
+  board.forEach((v,i)=>cell(display[m][i],v));
+  $('grid-'+m).setAttribute('aria-label',m+' tray. '+board.map((v,i)=>label(i,v)).join('; '));
+  $('count-'+m).textContent=t.grains+' grains · '+t.walls+' walls · '+t.bottom+' on floor · depth '+t.depth+' · last moves '+moves;
+ }
+ $('round').textContent='Tick '+round;
+ $('undo').disabled=history.length===0;$('reset').disabled=round===0;
+ $('status').textContent=message;
+}
+function reset(message){initStates();render(message);}
+function advance(k){
+ for(let i=0;i<k;i++){history.push(states);states=Object.fromEntries(f.MODES.map(m=>[m,f.tick(states[m].board,W,H,m)]));round++;}
+ const patterns=f.MODES.map(m=>states[m].board.join(''));
+ render(new Set(patterns).size===1?'All three trays match.':new Set(patterns).size+' different trays after '+round+' tick'+(round===1?'':'s')+'.');
+}
+for(let i=0;i<W*H;i++){
+ const b=document.createElement('button');b.type='button';b.addEventListener('click',()=>{if(initial[i]!==ink){initial=initial.slice();initial[i]=ink;reset('Starting tray edited. All three clocks reset.');}});$('edit-grid').append(b);editCells.push(b);
+}
+for(const m of f.MODES){display[m]=[];for(let i=0;i<W*H;i++){const span=document.createElement('span');span.setAttribute('aria-hidden','true');$('grid-'+m).append(span);display[m].push(span);}}
+for(const v of [0,1,2])$('ink'+v).addEventListener('click',()=>{ink=v;for(const j of [0,1,2])$('ink'+j).setAttribute('aria-pressed',String(j===v));});
+$('load').addEventListener('click',()=>{initial=f.preset($('preset').value);reset('Loaded '+$('preset').value+'.');});
+$('step').addEventListener('click',()=>advance(1));$('five').addEventListener('click',()=>advance(5));
+$('undo').addEventListener('click',()=>{if(history.length){states=history.pop();round--;render('Undid one tick.');}});
+$('reset').addEventListener('click',()=>reset('Reset to starting tray.'));
+reset('Ready. All three trays start identical.');
+})();
+</script></html>

@@ -1,0 +1,7 @@
+# A Drop and a Polygon
+
+A small offline geometry desk, inspired by an area-label question from a paper-marbling playtest. Two original rectangles, one beside and one surrounding an expanding idealized radial ink drop. Select the shape, radius and boundary resolution. The two SVG diagrams and numerical comparisons update together.
+
+The radial mapping has determinant one outside its excluded centre. The exact mapped material area is fixed. A polygon of finitely many straight edges is only an approximation, so its measured area differs. For the surrounding rectangle the new ink is a disk enclosed inside the exact outline and the sampled outline for the bounded 0–35 radius used here. Its analytic area must be excluded from old material. The code does not simulate actual fluid dynamics.
+
+Run python reference.py, python build.py, node test.js. The reference derives the exact integral per curved edge and independently samples it by angle/radius; area is integrated via trapezoidal -∮y dx rather than the JS shoelace formula. All 576 shape/radius/resolution combinations are compared including the zero-radius baseline and final fine-mesh error below 0.002%. Fifteen single-refinement steps temporarily worsen absolute error, all surrounding shapes for radius 21–35 when moving from two to four samples per edge. Radius 27 illustrates error cancellation. Exact source checks, not live Chrome, screen reader, mobile or touch verification. Local file URLs were blocked in earlier work; no repeat attempt.

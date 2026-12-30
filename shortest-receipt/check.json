@@ -1,0 +1,14 @@
+{
+  "independentFixtures": 772,
+  "independentRawReceipts": 4082,
+  "allThreeByThreePictures": 262144,
+  "allThreeByThreeRawReceipts": 621435,
+  "modelChecks": 796304,
+  "mockUIChecks": 56,
+  "challengeCounts": [
+    780,
+    624,
+    125,
+    90
+  ]
+}

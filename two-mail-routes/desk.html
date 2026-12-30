@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Two Mail Routes</title>
+<style>
+:root{--ink:#24352d;--paper:#f7f1df;--a:#216858;--b:#8e4b27;--rule:#b2aa90}*{box-sizing:border-box}body{margin:0;background:#d9dfcf;color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{padding:18px;max-width:1020px;margin:auto}header{margin-bottom:16px;border-bottom:3px double var(--ink);padding:4px 0 12px}h1{font:700 3rem/1 Georgia,serif;margin:10px 0}h2,h3{font-family:Georgia,serif;margin:0 0 8px}p{margin:7px 0}.sheet{background:var(--paper);border:1px solid var(--rule);padding:17px;margin:16px 0;box-shadow:3px 4px 0 #acb59f}.flex{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:12px}label{display:block;font-weight:650}input,select,button{font:inherit;min-height:42px}select,button{border:1px solid #738775;background:#fffdf5;color:var(--ink);border-radius:3px;padding:5px 8px}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #8e4b27;outline-offset:3px}input[type=range]{width:100%;accent-color:var(--a)}output{font-weight:700}.bars{display:grid;grid-template-columns:1fr;gap:8px}.barline{display:grid;grid-template-columns:95px 1fr 75px;gap:8px;align-items:center}.track{height:25px;background:#e2ddc9;border:1px solid var(--rule)}.fill{height:100%;width:0;background:repeating-linear-gradient(90deg,var(--a) 0 10px,#93b59f 10px 11px)}.b .fill{background:repeating-linear-gradient(45deg,var(--b) 0 8px,#bb896c 8px 9px)}.small{font-size:0.9em}.aText{color:var(--a)}.bText{color:var(--b)}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{border:1px solid #bdb7a0;padding:7px;text-align:center}th[scope=row]{text-align:left}.map td{padding:2px}.map button{min-height:36px;min-width:36px;padding:0 4px;width:100%;font-size:.85rem}.map button[data-win=A]{background:#d0e4d8;color:#204b35}.map button[data-win=B]{background:#eed9ca;color:#783818}.map button[data-win=T]{background:#eee9dc;color:#4e4a40}.map button[aria-pressed=true]{outline:3px solid #253c2f;outline-offset:-3px;font-weight:bold}#outcome{font-size:1.15rem;font-weight:700}footer{text-align:center;font-size:.85em}
+</style></head><body><main><header><p>DOTTY · THE POST OFFICE / FIELD NOTE</p><h1>Two Mail Routes</h1><p>Can one courier win in every lane but lose when the results are added up?</p></header>
+<section class="sheet"><h2>1 · Select a dispatch</h2><label>Dispatch card <select id="card"></select></label><p>Each courier handles ten batches of ten parcels. Each lane has a fixed success rate in this fictional model. Change the batch allocation, not skill. Every lane gets at least one batch.</p>
+<div class="flex"><div><label for="aMix">Courier A: first-lane batches <output id="aNum" for="aMix"></output></label><input id="aMix" type="range" min="1" max="9" step="1"><p id="aRest" class="small"></p></div><div><label for="bMix">Courier B: first-lane batches <output id="bNum" for="bMix"></output></label><input id="bMix" type="range" min="1" max="9" step="1"><p id="bRest" class="small"></p></div></div>
+<button id="match" type="button">Match B's allocation to A</button> <button id="reset" type="button">Restore dispatch</button></section>
+<section class="sheet"><h2>2 · Read the two scorecards</h2><div class="scroll"><table><caption>Successful parcels / assigned parcels (percent)</caption><thead><tr><th scope="col">Lane</th><th scope="col">Courier A</th><th scope="col">Courier B</th><th scope="col">Higher rate</th></tr></thead><tbody id="rows"></tbody></table></div><h3>Combined success</h3><div class="bars"><div class="barline"><strong class="aText">Courier A</strong><div class="track" aria-hidden="true"><div class="fill" id="barA"></div></div><span id="totalA"></span></div><div class="barline b"><strong class="bText">Courier B</strong><div class="track" aria-hidden="true"><div class="fill" id="barB"></div></div><span id="totalB"></span></div></div><p id="outcome" role="status"></p><p id="detail"></p></section>
+<section class="sheet"><h2>3 · Explore all 81 allocations</h2><p>Rows are A's first-lane batches; columns are B's. Each button says who has more successful parcels overall. Choose a cell to update both sliders.</p><div class="scroll"><table class="map"><caption id="mapcap"></caption><thead id="maphead"></thead><tbody id="mapbody"></tbody></table></div><p id="challenge"></p><button id="show" type="button">Show closest reversal</button><p id="hint" role="status"></p></section>
+<footer>All numbers are synthetic. A weighted average is descriptive; it is not, by itself, a causal estimate. No external assets or network.</footer></main><script>(function(root){
+'use strict';
+const cards=[
+ {name:'Lantern Post',group:['Open lane','Winding lane'],a:[9,4],b:[8,3],start:[2,8]},
+ {name:'Rainy Post',group:['Covered lane','Open lane'],a:[8,5],b:[7,2],start:[1,9]},
+ {name:'Foggy Post',group:['Marked lane','Unmarked lane'],a:[9,6],b:[7,4],start:[1,9]}
+];
+function valid(p){return Array.isArray(p)&&p.length===2&&p.every(v=>Number.isInteger(v)&&v>=0&&v<=10)}
+function calc(a,b,x,y){
+ if(!valid(a)||!valid(b)||!Number.isInteger(x)||!Number.isInteger(y)||x<1||x>9||y<1||y>9)throw Error('Use 1–9 first-lane batches, ten parcels each.');
+ const A=a[0]*x+a[1]*(10-x),B=b[0]*y+b[1]*(10-y),within=[Math.sign(a[0]-b[0]),Math.sign(a[1]-b[1])],total=Math.sign(A-B);
+ return {A,B,x,y,total,within,reverse:within[0]===within[1]&&within[0]!==0&&total===-within[0],aGroups:[[a[0]*x,10*x],[a[1]*(10-x),10*(10-x)]],bGroups:[[b[0]*y,10*y],[b[1]*(10-y),10*(10-y)]]}
+}
+function scan(a,b){
+ let counts={A:0,B:0,T:0,reverse:0},closest=null,nearest=[];
+ for(let x=1;x<=9;x++)for(let y=1;y<=9;y++){let r=calc(a,b,x,y);counts[r.total===1?'A':r.total===-1?'B':'T']++;if(r.reverse){counts.reverse++;let d=Math.abs(x-y);if(closest===null||d<closest){closest=d;nearest=[]}if(d===closest)nearest.push([x,y])}}
+ return {counts,closest,nearest};
+}
+const api={cards,calc,scan};if(typeof module!=='undefined')module.exports=api;else root.RouteModel=api;
+})(typeof globalThis==='undefined'?this:globalThis);
+</script><script>'use strict';
+(()=>{const M=RouteModel,$=id=>document.getElementById(id),txt=(id,s)=>$(id).textContent=s,win=s=>s>0?'A':s<0?'B':'Tie';let i=0,x=2,y=8,map=[];
+function el(tag,s){const e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e}
+function card(){return M.cards[i]}
+function render(){
+ const c=card(),r=M.calc(c.a,c.b,x,y);$('aMix').value=String(x);$('bMix').value=String(y);txt('aNum',x);txt('bNum',y);txt('aRest',c.group[0]+': '+x+' batches; '+c.group[1]+': '+(10-x)+'.');txt('bRest',c.group[0]+': '+y+' batches; '+c.group[1]+': '+(10-y)+'.');$('rows').replaceChildren();
+ for(let j=0;j<2;j++){let tr=el('tr'),h=el('th',c.group[j]);h.setAttribute('scope','row');tr.appendChild(h);tr.appendChild(el('td',r.aGroups[j].join('/')+' ('+c.a[j]*10+'%)'));tr.appendChild(el('td',r.bGroups[j].join('/')+' ('+c.b[j]*10+'%)'));tr.appendChild(el('td',win(r.within[j])));$('rows').appendChild(tr)}
+ txt('totalA',r.A+' / 100');txt('totalB',r.B+' / 100');$('barA').style.width=r.A+'%';$('barB').style.width=r.B+'%';txt('outcome',r.reverse?'Reversal! A wins in both lanes, B wins overall.':r.total===0?'Overall tie; A wins in both lanes.':'A wins in both lanes and overall.');txt('detail','A: '+r.aGroups[0][0]+' + '+r.aGroups[1][0]+' = '+r.A+'; B: '+r.bGroups[0][0]+' + '+r.bGroups[1][0]+' = '+r.B+'. Each has 100 attempts.');
+ map.forEach(({u,v,btn})=>btn.setAttribute('aria-pressed',String(u===x&&v===y)));txt('hint','')
+}
+function switchMap(){
+ const c=card(),s=M.scan(c.a,c.b);map=[];$('maphead').replaceChildren();$('mapbody').replaceChildren();let row=el('tr');row.appendChild(el('th','A / B'));for(let j=1;j<=9;j++){let h=el('th',j);h.setAttribute('scope','col');row.appendChild(h)}$('maphead').appendChild(row);
+ for(let u=1;u<=9;u++){let tr=el('tr'),h=el('th',u);h.setAttribute('scope','row');tr.appendChild(h);for(let v=1;v<=9;v++){let r=M.calc(c.a,c.b,u,v),cell=el('td'),b=el('button',r.total===0?'=':win(r.total));b.type='button';b.dataset.win=r.total===0?'T':win(r.total);b.setAttribute('aria-label','A '+u+' batches, B '+v+' batches: '+(r.total===0?'tie':win(r.total)+' wins'));b.addEventListener('click',()=>{x=u;y=v;render()});map.push({u,v,btn:b});cell.appendChild(b);tr.appendChild(cell)}$('mapbody').appendChild(tr)}
+ txt('mapcap','Overall results: A '+s.counts.A+', B '+s.counts.B+', tie '+s.counts.T+'; '+s.counts.reverse+' reversals.');txt('challenge','Challenge: find a reversal with the smallest possible difference between the two first-lane batch counts.');$('show').disabled=s.closest===null;
+}
+function restore(){[x,y]=card().start;render()}
+ M.cards.forEach((c,j)=>{let o=el('option',c.name);o.value=String(j);$('card').appendChild(o)});$('card').addEventListener('change',()=>{i=Number($('card').value);switchMap();restore()});$('aMix').addEventListener('input',()=>{x=Number($('aMix').value);render()});$('bMix').addEventListener('input',()=>{y=Number($('bMix').value);render()});$('match').addEventListener('click',()=>{y=x;render()});$('reset').addEventListener('click',restore);$('show').addEventListener('click',()=>{let s=M.scan(card().a,card().b);[x,y]=s.nearest[0];render();txt('hint','Minimum difference: '+s.closest+' batches. '+s.nearest.length+' allocation(s) reach this minimum.')});switchMap();restore()
+})();
+</script></body></html>

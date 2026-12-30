@@ -1,0 +1,19 @@
+Original six-second sailing benchmark | position error vs exact continuous reference
+schedule   method       steps   sim s dropped    error m   angle°
+60 Hz      frame          360   6.000   0.000   0.000073    -0.00
+60 Hz      variable       360   6.000   0.000   0.000073    -0.00
+60 Hz      fixed          360   6.000   0.000   0.000073    -0.00
+60 Hz      fixed capped   360   6.000   0.000   0.000073    -0.00
+20 Hz      frame          120   2.000   0.000   7.259437     0.00
+20 Hz      variable       120   6.000   0.000   0.000655     0.00
+20 Hz      fixed          360   6.000   0.000   0.000073    -0.00
+20 Hz      fixed capped   360   6.000   0.000   0.000073    -0.00
+jitter     frame          170   2.833   0.000   5.689362     0.50
+jitter     variable       170   6.000   0.000   0.117844     1.25
+jitter     fixed          360   6.000   0.000   0.000073    -0.00
+jitter     fixed capped   360   6.000   0.000   0.000073    -0.00
+stall      frame          271   4.517   0.000   6.045666   -44.50
+stall      variable       271   6.000   0.000   1.145402    -0.00
+stall      fixed          360   6.000   0.000   0.000073    -0.00
+stall      fixed capped   285   4.750   1.250   2.494757    15.00
+Fixed capped intentionally loses work; compare to shorter simulated time as well as full wall time.

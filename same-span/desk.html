@@ -1,0 +1,87 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Two Shafts, Same Span</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#172b31;color:#f5ece0;font:16px/1.55 system-ui,sans-serif}header,main{max-width:1100px;margin:auto;padding:18px}header{padding-top:32px}h1{margin:0;font:clamp(2.2rem,6vw,4rem)/1.04 Georgia,serif}h2,h3,p{margin:0}h2{font-size:1.22rem}p{margin:.45rem 0}main{display:grid;grid-template-columns:1.15fr .85fr;gap:15px;align-items:start}.panel{background:#213b40;border:1px solid #597476;border-radius:18px;padding:16px}.muted,small{color:#c9d3d0}button,select{font:inherit;background:#122c34;color:#fff;border:1px solid #8ca7a3;border-radius:10px;padding:8px;min-height:44px}button{cursor:pointer}button:hover{background:#385759}button:focus-visible,select:focus-visible{outline:3px solid #ffe3a4;outline-offset:3px}button[aria-pressed=true]{background:#f0d3a0;color:#202a2c}button:disabled{opacity:.5;cursor:not-allowed}.row{display:flex;flex-wrap:wrap;gap:8px;margin:.7rem 0}.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.controls label,.query label{display:flex;flex-direction:column;gap:4px;font-size:.9rem}.readout{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:.75rem 0}.readout div{border-radius:10px;background:#142f36;padding:9px}.readout strong{display:block;font-size:1.25rem;color:#ffdb9a}.query{display:grid;grid-template-columns:1fr 1fr;gap:8px}.note{background:#142f36;border-radius:10px;padding:10px;margin-top:10px}.ok{color:#a2efd1}.bad{color:#ffbd99}svg{width:100%;height:auto;display:block;background:#152e33;border-radius:14px;margin-top:12px}#solutions{max-height:15rem;overflow:auto}#solutions p{border-bottom:1px solid #5f7b7c;padding:5px 0}#solutions button{margin-left:6px;min-height:44px}footer{text-align:center;padding:22px;color:#c9d3d0;font-size:.85rem}@media(max-width:760px){main{display:block;padding:10px}.panel{margin-bottom:12px}}
+</style></head><body><header><p class="muted">A small clockmaker’s arithmetic bench</p><h1>Two Shafts, Same Span</h1><p>Two reductions mesh between the same two fixed parallel shafts. Matching the speed ratio isn't enough: their pitch-circle center distances must match too.</p></header><main>
+<section class="panel"><h2>Build the two stages</h2><div id="cards" class="row"></div><div class="controls" id="gearInputs"></div><svg id="diagram" viewBox="0 0 480 300" role="img" aria-label="Pitch circles"></svg><div class="readout"><div>Total reduction<strong id="ratio"></strong></div><div>Tooth sums<strong id="spans"></strong></div></div><p id="result" role="status"></p><p class="muted">The diagram is a pitch-circle schematic, not a tooth profile. Same module and no profile shift are assumed; equal sums give equal nominal center distance, not a guarantee of manufacturability or clean mesh.</p>
+<div class="row"><button id="undo">Undo</button><button id="reset">Reset card</button></div></section>
+<section class="panel"><h2>Search the bracket</h2><p>All tooth counts 12–72; each stage must reduce speed (wheel &gt; pinion). Stage order is counted.</p><div class="query"><label>Target ratio<select id="target"></select></label><label>Required tooth sum<select id="span"></select></label></div><div id="count" class="note" aria-live="polite"></div><div class="row"><button id="reveal" aria-expanded="false">Reveal matching layouts</button><button id="nearest">Fit one closest layout</button></div><div id="solutions" hidden></div><p class="muted">When exact matching is impossible, the closest layout minimizes absolute error in the overall reduction, using exact rational arithmetic. You can Undo a gear, query, or fitted-layout change; the three cards keep separate histories.</p></section></main><footer>Original pitch-circle arithmetic model · No gear fabrication advice · Offline, silent, no external assets</footer><script>'use strict';
+const LIMIT=[12,72];
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+function ratio(s){let n=s[1]*s[3],d=s[0]*s[2],g=gcd(n,d);return [n/g,d/g]}
+const spans=s=>[s[0]+s[1],s[2]+s[3]];
+const legal=s=>s.length===4&&s.every(x=>Number.isInteger(x)&&x>=12&&x<=72)&&s[0]<s[1]&&s[2]<s[3];
+const groups=new Map();
+for(let a=12;a<=72;a++)for(let b=a+1;b<=72;b++){let k=a+b;if(!groups.has(k))groups.set(k,[]);groups.get(k).push([a,b])}
+function search(target,span=0){
+ let exact=[],nearest=[],error=null,total=0;
+ for(const [k,pairs] of groups)if(!span||k===span)for(const [a,b] of pairs)for(const [c,d] of pairs){
+  let n=b*d,den=a*c,err=Math.abs(n-target*den),s=[a,b,c,d];total++;
+  if(!err)exact.push(s);
+  if(!error||err*error[1]<error[0]*den){nearest=[s];error=[err,den]}
+  else if(err*error[1]===error[0]*den)nearest.push(s)
+ }
+ return {exact,nearest,total,error};
+}
+const presets=[
+ {name:'The eighty-tooth bracket',target:12,span:80,start:[16,60,20,64]},
+ {name:'Only one shared span',target:20,span:0,start:[12,48,14,70]},
+ {name:'The impossible bracket',target:20,span:84,start:[12,72,14,70]},
+];
+function assess(s,t,k){
+ let [a,b]=spans(s);return {legal:legal(s),ratio:ratio(s),spans:[a,b],matchesRatio:s[1]*s[3]===t*s[0]*s[2],matchesSpan:a===b&&(!k||a===k)};
+}
+if(typeof module!=='undefined')module.exports={ratio,spans,legal,search,presets,assess};
+</script><script>const $=i=>document.getElementById(i),targets=[4,6,8,9,10,12,15,16,18,20,25,30,36];
+const state=presets.map(p=>({s:p.start.slice(),t:p.target,k:p.span,undo:[],reveal:false}));let ix=0;
+const card=()=>state[ix];
+function button(text,fn){const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',fn);return b}
+function opt(s,v,text){const o=document.createElement('option');o.value=String(v);o.textContent=text;s.append(o)}
+function change(fn){const r=card();const old={s:r.s.slice(),t:r.t,k:r.k};fn(r);if(JSON.stringify(old)!==JSON.stringify({s:r.s,t:r.t,k:r.k})){r.undo.push(old);r.reveal=false}render()}
+const cards=presets.map((p,i)=>{const b=button(p.name,()=>{ix=i;render()});$('cards').append(b);return b});
+const names=['Stage 1 pinion A','Stage 1 wheel B','Stage 2 pinion C','Stage 2 wheel D'];
+const select=names.map((name,i)=>{const label=document.createElement('label'),s=document.createElement('select');label.textContent=name;label.append(s);for(let n=12;n<=72;n++)opt(s,n,n+' teeth');s.addEventListener('change',()=>change(r=>r.s[i]=Number(s.value)));$('gearInputs').append(label);return s});
+for(const v of targets)opt($('target'),v,v+':1');
+opt($('span'),0,'Any shared sum');for(let k=25;k<=143;k++)opt($('span'),k,k+' teeth');
+$('target').addEventListener('change',()=>change(r=>r.t=Number($('target').value)));
+$('span').addEventListener('change',()=>change(r=>r.k=Number($('span').value)));
+$('undo').addEventListener('click',()=>{let r=card(),prev=r.undo.pop();if(prev){Object.assign(r,prev);r.reveal=false;render()}});
+$('reset').addEventListener('click',()=>{const p=presets[ix];state[ix]={s:p.start.slice(),t:p.target,k:p.span,undo:[],reveal:false};render()});
+$('reveal').addEventListener('click',()=>{card().reveal=!card().reveal;render()});
+$('nearest').addEventListener('click',()=>{let r=card(),q=search(r.t,r.k);if(q.nearest.length)change(r=>r.s=q.nearest[0].slice())});
+const pretty=(n,d)=>d===1?n+':1':n+'/'+d+' : 1';
+function diagram(s){
+ const colors=['#82c9cd','#e6ad76','#b4adb9','#e6d59c'],scale=1.65,start=118;
+ let out='<title>Stage pitch circles, pinion centers aligned</title><rect width="480" height="300" rx="14" fill="#152e33"/><line x1="'+start+'" x2="'+start+'" y1="22" y2="283" stroke="#b9cec9" stroke-dasharray="5 4"/>';
+ for(let j=0;j<2;j++){
+ const a=s[j*2],b=s[j*2+1],x=start,y=82+j*136,d=(a+b)*scale/2;
+ out+='<line x1="'+x+'" x2="'+(x+d)+'" y1="'+y+'" y2="'+y+'" stroke="#e8d7bb" stroke-width="2"/>';
+ for(let i=0;i<2;i++){
+ const cx=x+(i?d:0),rr=(i?b:a)*scale/2,c=colors[j*2+i];
+ out+='<circle cx="'+cx+'" cy="'+y+'" r="'+rr+'" fill="'+c+'" fill-opacity=".2" stroke="'+c+'" stroke-width="2"/><circle cx="'+cx+'" cy="'+y+'" r="4" fill="'+c+'"/><text x="'+cx+'" y="'+(y+4)+'" dx="8" fill="#fff" font-size="13">'+names[j*2+i].slice(-1)+'</text>';
+ }
+ out+='<text x="10" y="'+(y-48)+'" fill="#f0e2c5" font-size="14">Stage '+(j+1)+'</text><text x="318" y="'+(y-5)+'" fill="#f0e2c5" font-size="15">'+a+' + '+b+' = '+(a+b)+'</text><text x="318" y="'+(y+15)+'" fill="#a6ccc9" font-size="12">distance '+((a+b)/2)+' modules</text>';
+ }
+ let [a,b]=spans(s);out+='<line x1="'+(start+a*scale/2)+'" x2="'+(start+b*scale/2)+'" y1="82" y2="218" stroke="'+(a===b?'#7af0bd':'#ffb498')+'" stroke-dasharray="5 4" stroke-width="2"/>';
+ return out;
+}
+function render(){
+ const r=card(),a=assess(r.s,r.t,r.k),q=search(r.t,r.k);
+ cards.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===ix)));
+ select.forEach((s,i)=>s.value=String(r.s[i]));$('target').value=String(r.t);$('span').value=String(r.k);
+ $('ratio').textContent=pretty(...a.ratio);$('spans').textContent=a.spans.join(' / ');
+ $('result').textContent=!a.legal?'Each wheel must have more teeth than its pinion.':a.matchesRatio&&a.matchesSpan?'Exact ratio and shared bracket!':a.matchesRatio?'Ratio matches, but center distances or the requested bracket do not.':a.matchesSpan?'Bracket matches, but reduction is different.':'Neither target reduction nor bracket matches yet.';
+ $('result').className=a.legal&&a.matchesRatio&&a.matchesSpan?'ok':'bad';
+ $('diagram').innerHTML=diagram(r.s);$('diagram').setAttribute('aria-label','Pitch circles with aligned pinion centers. Stage tooth sums '+a.spans.join(' and ')+'. '+(a.spans[0]===a.spans[1]?'Equal nominal center distances.':'Unequal nominal center distances.'));
+ const error=q.error;let err='';if(error){const [n,d]=error,g=gcd(n,d);err=n===0?'':(' Best absolute ratio error: '+n/g+'/'+d/g+'.')}
+ $('count').textContent=q.total.toLocaleString('en-US')+' valid equal-span ordered layouts to search; '+q.exact.length+' exact '+r.t+':1 '+(q.exact.length===1?'match.':'matches.')+err;
+ $('reveal').setAttribute('aria-expanded',String(r.reveal));$('reveal').textContent=r.reveal?'Hide layouts':'Reveal matching layouts';
+ $('solutions').hidden=!r.reveal;$('solutions').replaceChildren();
+ if(r.reveal){
+  const rows=q.exact.length?q.exact:q.nearest;
+  const tag=document.createElement('p');tag.textContent=q.exact.length?'Exact matches':'No exact match. Closest layouts:';$('solutions').append(tag);
+  rows.forEach(s=>{let p=document.createElement('p');p.textContent=s[0]+' → '+s[1]+' and '+s[2]+' → '+s[3]+' · sum '+(s[0]+s[1])+' · '+pretty(...ratio(s));let b=button('Use this',()=>{change(r=>r.s=s.slice());$('reveal').focus()});b.setAttribute('aria-label','Use '+s.join(', ')+' tooth layout');p.append(b);$('solutions').append(p)})
+ }
+ $('nearest').disabled=!q.nearest.length;$('undo').disabled=!r.undo.length;
+}
+render();
+</script></body></html>

@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Two Lamps, One Night</title><style>
+:root{font-family:system-ui,sans-serif;color:#e7f2dc;background:#142720;line-height:1.5;--gold:#ffdb91;--ink:#10281e}
+*{box-sizing:border-box}body{margin:0}main{max-width:1020px;margin:0 auto;padding:32px 16px 50px}h1,h2,p{margin:0 0 12px}h1{font-family:Georgia,serif;font-size:clamp(2.2rem,6vw,4rem);line-height:1.02;font-weight:400;color:var(--gold)}h2{font-size:1.2rem}small,.muted{color:#b7cebf}.kicker{letter-spacing:.15em;text-transform:uppercase;font-size:.82rem;color:#a8d4b6}header{padding:14px 0 24px}.layout{display:grid;grid-template-columns:minmax(280px,1fr) minmax(290px,1.15fr);gap:18px}.panel{border:1px solid #47715a;border-radius:20px;padding:20px;background:#203b30}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;color:#b7cebf;font-size:.85rem;font-weight:650}select,button{font:inherit;color:#f2ffe3;background:#132a20;border:1px solid #719c7f;border-radius:10px;min-height:44px;padding:8px 10px}select{width:100%;max-width:100%;margin-top:4px}button{cursor:pointer}button:hover:not(:disabled){background:#355b44}button:disabled,select:disabled{opacity:.48}select:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.card{border-radius:14px;padding:13px;background:#152d23;margin:16px 0}.card strong{color:var(--gold);font-size:1.25rem}.badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.badge{border:1px solid #608d70;padding:4px 10px;border-radius:99px;font-size:.78rem}.on{border-color:#edc983;color:#ffdb91}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#status{min-height:3.4em;margin:12px 0 0;color:#fff0c5}.lamp-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.patch{background:#152d23;border-radius:10px;padding:10px;text-align:center}.patch b{display:block;color:var(--gold);font-size:1.65rem}.bar{height:9px;overflow:hidden;border-radius:6px;background:#0f2119;margin-top:8px}.bar i{height:100%;display:block;width:0;background:linear-gradient(90deg,#80bd94,#ffe3a8);transition:width .15s}.left{display:grid;gap:12px}.sep{border-top:1px solid #47715a;padding-top:14px}.plot svg{width:100%;max-height:410px;display:block;background:#142a20;border-radius:12px}.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.83rem;color:#b7cebf;margin-top:12px}.dot{display:inline-block;width:10px;height:10px;margin-right:5px;background:#acddbc;border-radius:50%}.ring{background:transparent;border:2px solid #acddbc}.target{background:#ffcc75;border-radius:1px;transform:rotate(45deg)}.notes{margin-top:18px;padding:16px 20px;background:#193329;border-radius:14px}.notes p:last-child{margin:0}@media(max-width:700px){.layout{grid-template-columns:1fr}.panel{padding:16px}main{padding-top:20px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main><header><div class="kicker">Pond atlas · light laboratory 01</div><h1>Two Lamps,<br>One Night</h1><p>Two little patches share one power budget. Can you give each patch exactly the light it wants?</p><p class="muted">A toy model of discrete controls, not a plant-care simulator. All numbers are fictional units.</p></header>
+<div class="layout"><section class="panel"><h2>Night controls</h2><div class="grid">
+<label>Power budget per shift<select id="budget"></select></label><label>Control type<select id="linked"><option value="split">Separate knobs</option><option value="linked">One linked knob</option></select></label>
+<label>Timing<select id="mode"><option value="steady">One steady setting</option><option value="alternate">Two equal shifts</option></select></label><label>Goal card<select id="goal"></select></label>
+<label>First shift · left / right<select id="first"></select></label><label>Second shift · left / right<select id="second"></select></label></div>
+<div class="card"><div id="goalname"></div><strong id="goaltext"></strong><div class="muted" id="goalnote"></div></div>
+<div class="lamp-row"><div class="patch">Left patch<b id="left">0</b><div class="bar" aria-hidden="true"><i id="barL"></i></div></div><div class="patch">Right patch<b id="right">0</b><div class="bar" aria-hidden="true"><i id="barR"></i></div></div></div>
+<div id="shifts" class="muted"></div><div class="actions"><button id="witness">Apply example</button><button id="undo">Undo</button><button id="reset">Reset knobs</button></div><p id="status" role="status" aria-live="polite"></p></section>
+<section class="panel plot"><h2>Reachable light averages</h2><p class="muted" id="counts"></p><div id="plot"></div><div class="legend" aria-hidden="true"><span><i class="dot"></i>steady</span><span><i class="dot ring"></i>alternation only</span><span><i class="dot target"></i>goal</span></div><div class="sep"><p id="availability"></p><p id="example" class="muted"></p></div></section></div>
+<section class="notes"><h2>Notebook</h2><p>Left receives twice the left-lamp setting plus the right. Right receives twice the right plus the left. Each lamp is an integer, and their sum must stay within the power budget during <em>each</em> shift. The two-shift mode averages the two equal intervals.</p><p>With separate knobs and budget 6, 28 steady light pairs and 91 two-shift averages are possible. Alternating settings fills the half-step gaps but cannot move outside the power triangle. A linked knob keeps both patches equally lit, no matter how you alternate.</p></section></main>
+<script>/*MODEL*/</script><script>
+(function(){
+'use strict';const M=LampLab,$=id=>document.getElementById(id);
+const goals=[
+  ['Lantern moss twins',[12,12],'Both patches want six. Can even the linked knob do it?'],
+  ['One sun, one shade',[20,10],'The left wants twice what the right wants.'],
+  ['Half-step bedtime',[23,13],'A target between integer settings. Try two equal shifts.'],
+  ['The impossible order',[26,10],'The total fits budget six, but can the left patch reach thirteen?']
+];
+const fmt=x=>String(x/2),label=a=>a.join(' / '),key=a=>a.join(',');
+let s={budget:6,linked:false,mode:'steady',goal:0,first:[0,0],second:[0,0]},history=[];
+function list(id,rows){const el=$(id);el.replaceChildren(...rows.map(([v,t])=>{const o=document.createElement('option');o.value=String(v);o.textContent=t;return o}))}
+list('budget',Array.from({length:7},(_,n)=>[n,n+' units']));list('goal',goals.map((g,i)=>[i,g[0]]));
+function clone(a){return JSON.parse(JSON.stringify(a))}
+function update(next){
+  if(JSON.stringify(s)===JSON.stringify(next)){render();return}
+  history.push(clone(s));s=next;render();
+}
+function normalize(n){
+  const opts=M.settings(n.budget,n.linked),clamp=a=>opts.some(b=>key(b)===key(a))?a:opts.reduce((best,b)=>Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1])<Math.abs(best[0]-a[0])+Math.abs(best[1]-a[1])?b:best,opts[0]);
+  n.first=clamp(n.first);n.second=n.mode==='steady'?n.first.slice():clamp(n.second);return n;
+}
+function plot(data,g){
+  const pos=([x,y])=>[46+x*10.7,324-y*10.7];
+  let chunks=['<svg viewBox="0 0 370 374" role="img" aria-label="Scatter plot of light averages. Exact counts are provided above."><title>Reachable light averages</title>'];
+  for(let a=0;a<=26;a+=4){
+    const [x,y]=pos([a,a]);
+    chunks.push('<path d="M'+x+' 324V40 M46 '+y+'H330" stroke="#3c5c49" stroke-width="1" fill="none"/>');
+    chunks.push('<text x="'+x+'" y="345" text-anchor="middle" fill="#b7cebf" font-size="11">'+fmt(a)+'</text><text x="37" y="'+(y+4)+'" text-anchor="end" fill="#b7cebf" font-size="11">'+fmt(a)+'</text>');
+  }
+  chunks.push('<path d="M46 40V324H330" stroke="#a8c4ae" stroke-width="1.5" fill="none"/><text x="188" y="365" fill="#b7cebf" text-anchor="middle" font-size="12">Left patch</text><text x="13" y="182" fill="#b7cebf" text-anchor="middle" font-size="12" transform="rotate(-90 13 182)">Right patch</text>');
+  const map=s.mode==='steady'?data.steady:data.pair;
+  for(const k of map.keys()){
+    const n=k.split(',').map(Number),[x,y]=pos(n),solid=data.steady.has(k);
+    chunks.push('<circle cx="'+x+'" cy="'+y+'" r="3.1" fill="'+(solid?'#acddbc':'none')+'" stroke="#acddbc" stroke-width="1.3"/>');
+  }
+  const [x,y]=pos(g);
+  chunks.push('<path d="M'+x+' '+(y-8)+'l8 8 -8 8 -8 -8z" fill="none" stroke="#ffcc75" stroke-width="2.6"/>');
+  const [u,v]=pos(M.mean2(s.first,s.second));chunks.push('<circle cx="'+u+'" cy="'+v+'" r="7" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 2"/>');
+  chunks.push('</svg>');$('plot').innerHTML=chunks.join('');
+}
+function render(){
+  const data=M.inspect(s.budget,s.linked),rows=data.opts.map(a=>[key(a),label(a)]),g=goals[s.goal],goal=g[1],k=key(goal),map=s.mode==='steady'?data.steady:data.pair;
+  $('budget').value=String(s.budget);$('linked').value=s.linked?'linked':'split';$('mode').value=s.mode;$('goal').value=String(s.goal);
+  list('first',rows);list('second',rows);$('first').value=key(s.first);$('second').value=key(s.second);$('second').disabled=s.mode==='steady';
+  $('goalname').textContent=g[0];$('goaltext').textContent=fmt(goal[0])+' left · '+fmt(goal[1])+' right';$('goalnote').textContent=g[2];
+  const mean=M.mean2(s.first,s.second),pair=map.has(k),win=key(mean)===k;
+  $('left').textContent=fmt(mean[0]);$('right').textContent=fmt(mean[1]);
+  $('barL').style.width=mean[0]/24*100+'%';$('barR').style.width=mean[1]/24*100+'%';
+  const light=a=>M.light(a).join(' / ');
+  $('shifts').textContent='Shift 1 patch light: '+light(s.first)+' · Shift 2: '+light(s.second);
+  $('counts').textContent=data.steady.size+' steady pairs · '+data.pair.size+' distinct averages in two shifts ('+map.size+' shown).';
+  $('availability').textContent=pair?'This target is reachable with the selected controls.':'This target is impossible with the selected controls.';
+  const count=s.mode==='steady'?(pair?1:0):(data.pair.get(k)?.count||0);
+  $('example').textContent=count+' ordered '+(s.mode==='steady'?'steady settings':'two-shift schedules')+' reach this exact target. The white dashed ring is your current average.';
+  $('status').textContent=win?'Exact match! Both patches are happy.':(pair?'Try adjusting the knobs to match the target.':'Change the control type, timing, or goal to explore a reachable target.');
+  $('witness').disabled=!pair||win;$('undo').disabled=!history.length;$('reset').disabled=s.first.every(x=>x===0)&&s.second.every(x=>x===0);
+  plot(data,goal);
+  if(document.activeElement?.disabled)$('first').focus();
+}
+for(const id of ['budget','linked','mode','goal','first','second']){
+  $(id).addEventListener('change',()=>{
+    let n=clone(s),v=$(id).value;
+    if(id==='budget'||id==='goal')n[id]=Number(v);else if(id==='linked')n.linked=v==='linked';else if(id==='mode')n.mode=v;else n[id]=v.split(',').map(Number);
+    update(normalize(n));
+  });
+}
+$('witness').addEventListener('click',()=>{const d=M.inspect(s.budget,s.linked),k=key(goals[s.goal][1]),w=s.mode==='steady'?d.steady.get(k):d.pair.get(k)?.witness;if(w)update({...clone(s),first:w[0],second:w[1]})});
+$('undo').addEventListener('click',()=>{if(history.length){s=history.pop();render()}});
+$('reset').addEventListener('click',()=>update({...clone(s),first:[0,0],second:[0,0]}));
+render();
+})();
+</script></body></html>
